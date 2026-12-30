@@ -16,6 +16,7 @@ import { formatBytes, LIMITS } from '../../lib/limits'
 import { getPdfPageCount } from '../../lib/pdf/documents'
 import { parsePageSelection } from '../../lib/pdf/ranges'
 import { renderPdfPages } from '../../lib/pdf/renderPages'
+import { shouldAutoDownload } from '../../lib/autoDownload'
 import { saveOutputs } from '../../lib/saveOutputs'
 import { zipNamedFiles } from '../../lib/zip'
 import { rejectPdf, usePdfDetails } from './usePdfDetails'
@@ -45,6 +46,7 @@ export function PdfToImagesPanel({ compact = false, initialFiles = noFiles }: { 
   const convert = useCallback(async () => {
     if (queue.items.length === 0) return
     const currentRun = ++runId.current
+    const outputs: { filename: string; blob: Blob }[] = []
     for (const item of queue.items) {
       if (runId.current !== currentRun) return
       queue.update(item.id, { status: 'working', message: null, output: null })
@@ -76,6 +78,7 @@ export function PdfToImagesPanel({ compact = false, initialFiles = noFiles }: { 
               previewUrl: URL.createObjectURL(rendered[0].blob),
             },
           })
+          outputs.push({ filename: `${stem}-page-${rendered[0].pageNumber}.${extension}`, blob: rendered[0].blob })
           continue
         }
         const zipped = await zipNamedFiles(
@@ -91,10 +94,14 @@ export function PdfToImagesPanel({ compact = false, initialFiles = noFiles }: { 
           detail: `${rendered.length} images in a ZIP`,
           output: { blob: toBlob(zipped, 'application/zip'), filename: `${stem}-pages.zip`, previewUrl: null },
         })
+        outputs.push({ filename: `${stem}-pages.zip`, blob: toBlob(zipped, 'application/zip') })
       } catch (error) {
         if (runId.current !== currentRun) return
         queue.update(item.id, { status: 'error', message: errorMessage(error, 'These pages could not be saved as images.') })
       }
+    }
+    if (runId.current === currentRun && shouldAutoDownload() && outputs.length > 0) {
+      await saveOutputs(outputs, 'pdf-pages.zip')
     }
   }, [queue, settings])
 

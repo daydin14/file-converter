@@ -9,6 +9,7 @@ import { useFileQueue } from '../../hooks/useFileQueue'
 import { usePasteFiles } from '../../hooks/usePasteFiles'
 import { usePersistedSettings } from '../../hooks/usePersistedSettings'
 import { toBlob } from '../../lib/bytes'
+import { shouldAutoDownload } from '../../lib/autoDownload'
 import { downloadBlob } from '../../lib/download'
 import { errorMessage } from '../../lib/errors'
 import { convertImageFile, imageAccept, isAcceptedImageName } from '../../lib/image/convert'
@@ -61,7 +62,9 @@ export function ImagesToPdfPanel({ compact = false }: { compact?: boolean }) {
     try {
       const bytes = await imagesToPdf(prepared, settings.pageSize)
       if (runId.current !== currentRun) return
-      setResult({ blob: toBlob(bytes, 'application/pdf'), filename: 'images.pdf' })
+      const blob = toBlob(bytes, 'application/pdf')
+      setResult({ blob, filename: 'images.pdf' })
+      if (shouldAutoDownload()) downloadBlob(blob, 'images.pdf')
       queue.setNotice(prepared.length < queue.items.length ? 'Some images were skipped. The PDF contains the ones that could be read.' : null)
     } catch (error) {
       queue.setNotice(errorMessage(error, 'The PDF could not be created.'))

@@ -7,6 +7,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 const ImagePage = lazy(() => import('./pages/ImagePage').then((module) => ({ default: module.ImagePage })))
 const PdfPage = lazy(() => import('./pages/PdfPage').then((module) => ({ default: module.PdfPage })))
 const DataPage = lazy(() => import('./pages/DataPage').then((module) => ({ default: module.DataPage })))
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })))
 
 export default function App() {
   return (
@@ -34,6 +35,14 @@ export default function App() {
           element={
             <ToolFallback>
               <DataRoute />
+            </ToolFallback>
+          }
+        />
+        <Route
+          path="settings"
+          element={
+            <ToolFallback>
+              <SettingsPage />
             </ToolFallback>
           }
         />

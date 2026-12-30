@@ -7,6 +7,7 @@ import { useAutoConvert } from '../../hooks/useAutoConvert'
 import { useFileQueue } from '../../hooks/useFileQueue'
 import { usePasteFiles } from '../../hooks/usePasteFiles'
 import { toBlob } from '../../lib/bytes'
+import { shouldAutoDownload } from '../../lib/autoDownload'
 import { downloadBlob } from '../../lib/download'
 import { errorMessage } from '../../lib/errors'
 import { formatBytes, LIMITS } from '../../lib/limits'
@@ -46,7 +47,9 @@ export function MergePdfPanel({ compact = false, initialFiles = noFiles }: { com
       const bytes = await mergePdfs(buffers)
       if (runId.current !== currentRun) return
       for (const item of snapshot) queue.update(item.id, { status: 'done', message: 'Included in the merged PDF.' })
-      setResult({ blob: toBlob(bytes, 'application/pdf'), filename: 'merged.pdf' })
+      const blob = toBlob(bytes, 'application/pdf')
+      setResult({ blob, filename: 'merged.pdf' })
+      if (shouldAutoDownload()) downloadBlob(blob, 'merged.pdf')
       queue.setNotice(null)
     } catch (error) {
       if (runId.current !== currentRun) return
