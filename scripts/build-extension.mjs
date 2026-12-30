@@ -32,6 +32,9 @@ copyPdfjsAssets()
 if (!existsSync(join(outDir, 'extension.html'))) {
   throw new Error('Extension build did not produce extension.html')
 }
+if (!existsSync(join(outDir, 'panel.html'))) {
+  throw new Error('Extension build did not produce panel.html')
+}
 
 const zipName = `file-converter-extension-${pkg.version}.zip`
 const zipPath = join(root, zipName)

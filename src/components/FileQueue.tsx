@@ -28,12 +28,14 @@ export function FileQueue({
   onMove,
   onSelect,
   selectedId,
+  compact = false,
 }: {
   items: QueueItem[]
   onRemove: (id: string) => void
   onMove?: (id: string, direction: -1 | 1) => void
   onSelect?: (id: string) => void
   selectedId?: string | null
+  compact?: boolean
 }) {
   const done = items.filter((item) => item.status === 'done').length
   const failed = items.filter((item) => item.status === 'error').length
@@ -54,9 +56,9 @@ export function FileQueue({
           return (
             <li
               key={item.id}
-              className={`flex flex-col gap-3 rounded-box border bg-base-100 p-3 sm:flex-row sm:items-center ${
-                selected ? 'border-primary' : 'border-base-300'
-              }`}
+              className={`flex gap-3 rounded-box border bg-base-100 p-3 ${
+                compact ? 'flex-row items-center' : 'flex-col sm:flex-row sm:items-center'
+              } ${selected ? 'border-primary' : 'border-base-300'}`}
             >
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 <Preview item={item} />
@@ -81,7 +83,7 @@ export function FileQueue({
                   {item.message ? <p className="mt-1 text-sm text-base-content/80">{item.message}</p> : null}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+              <div className={`flex flex-wrap items-center gap-2 ${compact ? 'justify-end' : 'sm:justify-end'}`}>
                 <span className={`badge ${statusClass[item.status]}`}>{statusLabel[item.status]}</span>
                 {onMove ? (
                   <>

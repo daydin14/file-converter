@@ -6,12 +6,14 @@ export function DropZone({
   multiple = true,
   title,
   hint,
+  compact = false,
   onFiles,
 }: {
   accept: string
   multiple?: boolean
   title: string
   hint: string
+  compact?: boolean
   onFiles: (files: FileList) => void
 }) {
   const [active, setActive] = useState(false)
@@ -19,7 +21,9 @@ export function DropZone({
 
   return (
     <label
-      className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-box border-2 border-dashed px-4 py-8 text-center transition-colors ${
+      className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-box border-2 border-dashed px-4 text-center transition-colors ${
+        compact ? 'py-4' : 'py-8'
+      } ${
         active ? 'border-primary bg-primary/10' : 'border-base-300 bg-base-100/70 hover:border-primary/50'
       } has-[:focus-visible]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary`}
       onDragEnter={(event) => {
@@ -50,7 +54,7 @@ export function DropZone({
           event.target.value = ''
         }}
       />
-      <FiUploadCloud aria-hidden="true" className="size-8 text-primary" />
+      <FiUploadCloud aria-hidden="true" className={`${compact ? 'size-6' : 'size-8'} text-primary`} />
       <span className="font-semibold">{active ? 'Drop to add' : title}</span>
       <span className="max-w-md text-sm text-base-content/70">{hint}</span>
     </label>

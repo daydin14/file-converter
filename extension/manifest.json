@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Dave's File Converter",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "minimum_chrome_version": "114",
   "description": "Convert images, PDFs, and spreadsheets locally. Files never leave your device.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -10,7 +11,7 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "Open Dave's File Converter",
+    "default_title": "Convert files",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",
@@ -20,6 +21,10 @@
   },
   "background": {
     "service_worker": "background.js"
+  },
+  "permissions": ["sidePanel"],
+  "side_panel": {
+    "default_path": "panel.html"
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; worker-src 'self'"

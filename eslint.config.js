@@ -16,7 +16,7 @@ export default tseslint.config(
     ],
     languageOptions: {
       ecmaVersion: 2022,
-      globals: globals.browser,
+      globals: { ...globals.browser, chrome: 'readonly' },
     },
   },
 )
