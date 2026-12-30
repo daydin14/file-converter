@@ -28,6 +28,7 @@ export function FileQueue({
   onRemove,
   onMove,
   onSelect,
+  onCompare,
   selectedId,
   compact = false,
 }: {
@@ -35,6 +36,7 @@ export function FileQueue({
   onRemove: (id: string) => void
   onMove?: (id: string, direction: -1 | 1) => void
   onSelect?: (id: string) => void
+  onCompare?: (id: string) => void
   selectedId?: string | null
   compact?: boolean
 }) {
@@ -85,6 +87,11 @@ export function FileQueue({
               </div>
               <div className={`flex flex-wrap items-center gap-2 ${compact ? 'justify-end' : 'sm:justify-end'}`}>
                 <span className={`badge ${statusClass[item.status]}`}>{statusLabel[item.status]}</span>
+                {onCompare && item.output?.previewUrl ? (
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => onCompare(item.id)}>
+                    Compare
+                  </button>
+                ) : null}
                 {onMove ? (
                   <>
                     <button

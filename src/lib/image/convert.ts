@@ -1,9 +1,13 @@
 import { toBlob } from '../bytes'
 import { ConversionError } from '../errors'
-import { LIMITS } from '../limits'
+import { LIMITS, formatBytes } from '../limits'
 import { decodeBmp, encodeBmp } from './bmp'
+import { copyJpegExif, isJpeg, jpegHasExif, stripJpegExif } from './exif'
 import { clampQuality, fitDimensions } from './geometry'
+import { decodeHeic, isHeicHeader } from './heic'
 import { decodeIco, encodeIco } from './ico'
+import { centerCropRect } from './presets'
+import { nextScale, searchQuality } from './targetSize'
 
 export type OutputImageFormat = 'png' | 'jpeg' | 'webp' | 'avif' | 'bmp' | 'ico'
 
@@ -13,6 +17,14 @@ export interface ImageConvertOptions {
   maxWidth: number | null
   maxHeight: number | null
   allowUpscale: boolean
+  cropSquare?: boolean
+  removeExif?: boolean
+  targetBytes?: number | null
+}
+
+export interface ImageConvertResult {
+  blob: Blob
+  note: string | null
 }
 
 const mimeByFormat: Record<OutputImageFormat, string> = {
@@ -24,7 +36,8 @@ const mimeByFormat: Record<OutputImageFormat, string> = {
   ico: 'image/x-icon',
 }
 
-const imageExtensions = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'ico', 'avif'])
+const imageExtensions = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'ico', 'avif', 'heic', 'heif'])
+const lossyFormats = new Set<OutputImageFormat>(['jpeg', 'webp', 'avif'])
 
 export function extensionForImage(format: OutputImageFormat): string {
   return format === 'jpeg' ? 'jpg' : format
@@ -34,8 +47,12 @@ export function imageMime(format: OutputImageFormat): string {
   return mimeByFormat[format]
 }
 
+export function isLossyImageFormat(format: OutputImageFormat): boolean {
+  return lossyFormats.has(format)
+}
+
 export const imageAccept =
-  '.png,.jpg,.jpeg,.webp,.gif,.bmp,.ico,.avif,image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/x-icon,image/vnd.microsoft.icon'
+  '.png,.jpg,.jpeg,.webp,.gif,.bmp,.ico,.avif,.heic,.heif,image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,image/heic,image/heif,image/x-icon,image/vnd.microsoft.icon'
 
 export function isAcceptedImageName(name: string, type = ''): boolean {
   const extension = name.toLowerCase().split('.').pop() ?? ''
@@ -99,18 +116,14 @@ function isBmp(header: Uint8Array): boolean {
   return header.length >= 2 && header[0] === 0x42 && header[1] === 0x4d
 }
 
-function isHeic(header: Uint8Array): boolean {
-  if (header.length < 12) return false
-  const brand = String.fromCharCode(header[8] ?? 0, header[9] ?? 0, header[10] ?? 0, header[11] ?? 0)
-  return brand === 'heic' || brand === 'heif' || brand === 'mif1' || brand === 'avif'
-}
-
 async function decodeImage(file: Blob): Promise<DecodedImage> {
   const header = new Uint8Array(await file.slice(0, 16).arrayBuffer())
-  if (isHeic(header) && !isIco(header) && !isBmp(header)) {
-    const brand = String.fromCharCode(header[8] ?? 0, header[9] ?? 0, header[10] ?? 0, header[11] ?? 0)
-    if (brand !== 'avif') {
-      throw new ConversionError('HEIC photos are not supported in the browser. Export a JPG or PNG and try again.')
+  if (isHeicHeader(header) && !isIco(header) && !isBmp(header)) {
+    try {
+      return bitmapFromPixels(await decodeHeic(new Uint8Array(await file.arrayBuffer())))
+    } catch (error) {
+      if (error instanceof ConversionError) throw error
+      throw new ConversionError('This HEIC photo could not be decoded. Export a JPG or PNG and try again.')
     }
   }
   if (isIco(header)) {
@@ -123,7 +136,7 @@ async function decodeImage(file: Blob): Promise<DecodedImage> {
     return await decodeBitmap(file)
   } catch (error) {
     if (error instanceof ConversionError) throw error
-    throw new ConversionError('This image could not be read. Use PNG, JPG, WebP, GIF, AVIF, BMP, or ICO.')
+    throw new ConversionError('This image could not be read. Use PNG, JPG, WebP, GIF, AVIF, HEIC, BMP, or ICO.')
   }
 }
 
@@ -139,10 +152,77 @@ export async function browserSupportsAvifEncode(): Promise<boolean> {
   }
 }
 
-export async function convertImageFile(file: Blob, options: ImageConvertOptions): Promise<Blob> {
+function drawToCanvas(
+  decoded: DecodedImage,
+  width: number,
+  height: number,
+  format: OutputImageFormat,
+  cropSquare: boolean,
+): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d', { alpha: true })
+  if (!context) throw new ConversionError('This browser could not create a canvas for the image.')
+  const flatten = format === 'jpeg' || format === 'bmp'
+  if (flatten) {
+    context.fillStyle = '#ffffff'
+    context.fillRect(0, 0, width, height)
+  }
+  context.imageSmoothingEnabled = true
+  context.imageSmoothingQuality = 'high'
+  if (cropSquare) {
+    const crop = centerCropRect(decoded.width, decoded.height)
+    context.drawImage(decoded.source, crop.x, crop.y, crop.size, crop.size, 0, 0, width, height)
+  } else {
+    context.drawImage(decoded.source, 0, 0, width, height)
+  }
+  return canvas
+}
+
+async function encodeCanvas(canvas: HTMLCanvasElement, format: OutputImageFormat, quality: number): Promise<Blob> {
+  if (format === 'bmp') {
+    const context = canvas.getContext('2d')
+    if (!context) throw new ConversionError('This browser could not read the image pixels.')
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height)
+    return toBlob(encodeBmp(pixels.data, canvas.width, canvas.height), mimeByFormat.bmp)
+  }
+
+  const encoded = await canvasToBlob(canvas, format === 'ico' ? 'image/png' : mimeByFormat[format], clampQuality(quality))
+  if (format === 'avif' && encoded.type !== 'image/avif') {
+    throw new ConversionError('This browser cannot encode AVIF. Choose PNG, JPG, or WebP instead.')
+  }
+  if (format === 'ico') {
+    const pngBytes = new Uint8Array(await encoded.arrayBuffer())
+    return toBlob(encodeIco(pngBytes, canvas.width, canvas.height), mimeByFormat.ico)
+  }
+  return encoded
+}
+
+async function applyExif(
+  sourceBytes: Uint8Array,
+  blob: Blob,
+  format: OutputImageFormat,
+  removeExif: boolean,
+): Promise<Blob> {
+  if (format !== 'jpeg') return blob
+  const output = new Uint8Array(await blob.arrayBuffer())
+  if (removeExif) {
+    const stripped = stripJpegExif(output)
+    return stripped === output ? blob : toBlob(stripped, mimeByFormat.jpeg)
+  }
+  if (!isJpeg(sourceBytes) || !jpegHasExif(sourceBytes)) return blob
+  return toBlob(copyJpegExif(sourceBytes, output), mimeByFormat.jpeg)
+}
+
+export async function convertImageFile(file: Blob, options: ImageConvertOptions): Promise<ImageConvertResult> {
+  const sourceBytes = new Uint8Array(await file.arrayBuffer())
   const decoded = await decodeImage(file)
   try {
-    let size = fitDimensions(decoded, options.maxWidth, options.maxHeight, options.allowUpscale)
+    const sourceSize = options.cropSquare
+      ? { width: Math.min(decoded.width, decoded.height), height: Math.min(decoded.width, decoded.height) }
+      : decoded
+    let size = fitDimensions(sourceSize, options.maxWidth, options.maxHeight, options.allowUpscale)
     if (options.format === 'ico') {
       const scale = Math.min(1, 256 / Math.max(size.width, size.height))
       size = {
@@ -156,35 +236,50 @@ export async function convertImageFile(file: Blob, options: ImageConvertOptions)
       )
     }
 
-    const canvas = document.createElement('canvas')
-    canvas.width = size.width
-    canvas.height = size.height
-    const context = canvas.getContext('2d', { alpha: true })
-    if (!context) throw new ConversionError('This browser could not create a canvas for the image.')
-    const flatten = options.format === 'jpeg' || options.format === 'bmp'
-    if (flatten) {
-      context.fillStyle = '#ffffff'
-      context.fillRect(0, 0, size.width, size.height)
-    }
-    context.imageSmoothingEnabled = true
-    context.imageSmoothingQuality = 'high'
-    context.drawImage(decoded.source, 0, 0, size.width, size.height)
+    const targetBytes = options.targetBytes && options.targetBytes > 0 ? options.targetBytes : null
+    const useTarget = Boolean(targetBytes && isLossyImageFormat(options.format))
+    let quality = clampQuality(options.quality)
+    let canvas = drawToCanvas(decoded, size.width, size.height, options.format, Boolean(options.cropSquare))
+    let blob = await encodeCanvas(canvas, options.format, quality)
+    let note: string | null = null
 
-    if (options.format === 'bmp') {
-      const pixels = context.getImageData(0, 0, size.width, size.height)
-      return toBlob(encodeBmp(pixels.data, size.width, size.height), mimeByFormat.bmp)
+    if (useTarget && targetBytes) {
+      let reached = blob.size <= targetBytes
+      if (!reached || quality < 1) {
+        const search = await searchQuality(targetBytes, async (nextQuality) => {
+          const encoded = await encodeCanvas(canvas, options.format, nextQuality)
+          return encoded.size
+        })
+        quality = search.quality
+        blob = await encodeCanvas(canvas, options.format, quality)
+        reached = blob.size <= targetBytes
+      }
+
+      let scalePasses = 0
+      while (!reached && scalePasses < 6 && Math.max(size.width, size.height) > 32) {
+        const scale = nextScale(blob.size, targetBytes)
+        size = {
+          width: Math.max(1, Math.round(size.width * scale)),
+          height: Math.max(1, Math.round(size.height * scale)),
+        }
+        canvas = drawToCanvas(decoded, size.width, size.height, options.format, Boolean(options.cropSquare))
+        const search = await searchQuality(targetBytes, async (nextQuality) => {
+          const encoded = await encodeCanvas(canvas, options.format, nextQuality)
+          return encoded.size
+        })
+        quality = search.quality
+        blob = await encodeCanvas(canvas, options.format, quality)
+        reached = blob.size <= targetBytes
+        scalePasses += 1
+      }
+
+      note = reached
+        ? `Saved at ${formatBytes(blob.size)}, under the ${formatBytes(targetBytes)} target.`
+        : `Could not reach ${formatBytes(targetBytes)}. Saved at ${formatBytes(blob.size)}. Try a smaller size or a lower quality.`
     }
 
-    const quality = clampQuality(options.quality)
-    const encoded = await canvasToBlob(canvas, options.format === 'ico' ? 'image/png' : mimeByFormat[options.format], quality)
-    if (options.format === 'avif' && encoded.type !== 'image/avif') {
-      throw new ConversionError('This browser cannot encode AVIF. Choose PNG, JPG, or WebP instead.')
-    }
-    if (options.format === 'ico') {
-      const pngBytes = new Uint8Array(await encoded.arrayBuffer())
-      return toBlob(encodeIco(pngBytes, size.width, size.height), mimeByFormat.ico)
-    }
-    return encoded
+    blob = await applyExif(sourceBytes, blob, options.format, Boolean(options.removeExif))
+    return { blob, note }
   } finally {
     decoded.cleanup()
   }

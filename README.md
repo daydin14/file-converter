@@ -110,7 +110,7 @@ Pull requests and pushes to `master` also run lint, tests, the website build, an
 
 ## Limitations
 
-- Video, audio, HEIC, SVG, and Office documents (Word, PowerPoint, legacy `.xls`) are not converted.
+- Video, audio, SVG, and Office documents (Word, PowerPoint, legacy `.xls`) are not converted. HEIC and HEIF photos can be converted.
 - GIF export is not available. An animated GIF becomes its first frame.
 - AVIF export depends on the browser. If it cannot encode AVIF, that choice is hidden.
 - BMP output is uncompressed 24-bit, so transparency is flattened onto white and files can be large.

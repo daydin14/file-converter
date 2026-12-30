@@ -4,7 +4,7 @@ import { Notice } from './Notice'
 import { routeDroppedFiles } from '../lib/routeFiles'
 
 const accept =
-  '.png,.jpg,.jpeg,.webp,.gif,.bmp,.ico,.avif,.pdf,.csv,.json,.xml,.yaml,.yml,.xlsx,image/png,image/jpeg,image/webp,image/gif,application/pdf,text/csv,application/json'
+  '.png,.jpg,.jpeg,.webp,.gif,.bmp,.ico,.avif,.heic,.heif,.pdf,.csv,.json,.xml,.yaml,.yml,.xlsx,image/png,image/jpeg,image/webp,image/gif,image/heic,image/heif,application/pdf,text/csv,application/json'
 
 export function UniversalDrop({
   compact = false,
@@ -31,7 +31,7 @@ export function UniversalDrop({
         compact={compact}
         accept={accept}
         title="Drop any supported file, or browse"
-        hint="Images, PDFs, CSV, JSON, XML, YAML, and XLSX. One kind at a time."
+        hint="Images, including HEIC, PDFs, CSV, JSON, XML, YAML, and XLSX. One kind at a time."
         onFiles={(list) => handle([...list])}
       />
       <Notice message={message} />

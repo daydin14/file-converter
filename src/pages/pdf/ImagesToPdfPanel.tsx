@@ -41,7 +41,7 @@ export function ImagesToPdfPanel({ compact = false }: { compact?: boolean }) {
       if (runId.current !== currentRun) return
       queue.update(item.id, { status: 'working', message: null, output: null })
       try {
-        const blob = await convertImageFile(item.file, {
+        const { blob } = await convertImageFile(item.file, {
           format: settings.encoding === 'jpg' ? 'jpeg' : 'png',
           quality: 0.85,
           maxWidth: null,
