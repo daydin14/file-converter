@@ -1,10 +1,12 @@
 # Dave's File Converter
 
+[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactjs.org/)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![daisyUI](https://img.shields.io/badge/daisyUI-1ad1a5?style=for-the-badge&logo=daisyui&logoColor=white)](https://daisyui.com/)
+
 Convert images, PDFs, and spreadsheets in the browser. Files stay on the device: nothing is uploaded, and there is no server or paid API.
-
-**Live site:** [daydin14.github.io/file-converter](https://daydin14.github.io/file-converter/)
-
-![Dave's File Converter home page](docs/home.png)
 
 ## Features
 
@@ -31,13 +33,13 @@ Open [http://localhost:5173/file-converter/](http://localhost:5173/file-converte
 
 ## Scripts
 
-| Script | What it does |
-| --- | --- |
-| `npm run dev` | Start the Vite dev server |
-| `npm run build` | Typecheck, build `dist/`, and add `404.html` for client-side routes |
-| `npm run preview` | Serve the production build |
-| `npm run lint` | Run ESLint |
-| `npm test` | Run Vitest unit tests for the conversion helpers |
+| Script            | What it does                                                        |
+| ----------------- | ------------------------------------------------------------------- |
+| `npm run dev`     | Start the Vite dev server                                           |
+| `npm run build`   | Typecheck, build `dist/`, and add `404.html` for client-side routes |
+| `npm run preview` | Serve the production build                                          |
+| `npm run lint`    | Run ESLint                                                          |
+| `npm test`        | Run Vitest unit tests for the conversion helpers                    |
 
 ## GitHub Pages
 
