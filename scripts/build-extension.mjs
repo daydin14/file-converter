@@ -39,9 +39,29 @@ if (!existsSync(join(outDir, 'panel.html'))) {
 const zipName = `file-converter-extension-${pkg.version}.zip`
 const zipPath = join(root, zipName)
 rmSync(zipPath, { force: true })
-const zipped = spawnSync('zip', ['-r', '-q', zipPath, '.'], { cwd: outDir, stdio: 'inherit' })
-if (zipped.status !== 0) {
-  throw new Error('Could not zip the extension. Install zip and try again.')
+function zipWithZip() {
+  const result = spawnSync('zip', ['-r', '-q', zipPath, '.'], { cwd: outDir, stdio: 'inherit' })
+  return !result.error && result.status === 0
+}
+
+// Windows (including Git Bash) usually has no zip command, so fall back to PowerShell.
+function zipWithPowerShell() {
+  const command = `Compress-Archive -Path * -DestinationPath '${zipPath.replace(/'/g, "''")}' -Force`
+  for (const shell of ['powershell.exe', 'pwsh']) {
+    const result = spawnSync(shell, ['-NoProfile', '-NonInteractive', '-Command', command], {
+      cwd: outDir,
+      stdio: 'inherit',
+    })
+    if (!result.error && result.status === 0) return true
+  }
+  return false
+}
+
+const zipped = zipWithZip() || (process.platform === 'win32' && zipWithPowerShell())
+if (!zipped) {
+  throw new Error(
+    'Could not zip the extension. Install zip (or use PowerShell on Windows) and try again. The unpacked build is in dist-extension.',
+  )
 }
 
 console.log(`Wrote ${outDir}`)
