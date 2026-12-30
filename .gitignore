@@ -3,6 +3,8 @@ node_modules
 
 # build
 dist
+dist-extension
+file-converter-extension-*.zip
 build
 coverage
 
