@@ -94,6 +94,8 @@ async function writeClipboard(text: string): Promise<boolean> {
 export function ThemePickCard({
   name,
   selected,
+  selectedLabel,
+  custom = false,
   colors,
   onSelect,
   onCustomize,
@@ -101,6 +103,8 @@ export function ThemePickCard({
 }: {
   name: string
   selected: boolean
+  selectedLabel?: string
+  custom?: boolean
   colors: ThemeColors
   onSelect: () => void
   onCustomize?: () => void
@@ -108,8 +112,14 @@ export function ThemePickCard({
 }) {
   return (
     <div className={`rounded-box border bg-base-100 p-2 ${selected ? 'border-primary ring-2 ring-primary' : 'border-base-300'}`}>
-      <button type="button" className="mb-2 flex w-full items-center justify-between gap-2 text-left" aria-pressed={selected} onClick={onSelect}>
-        <span className="truncate text-sm font-medium">{name}</span>
+      <button type="button" className="mb-2 flex w-full items-start justify-between gap-2 text-left" aria-pressed={selected} onClick={onSelect}>
+        <span className="min-w-0">
+          <span className="flex flex-wrap items-center gap-1">
+            <span className="truncate text-sm font-medium">{name}</span>
+            {custom ? <span className="badge badge-ghost badge-xs">Custom</span> : null}
+          </span>
+          {selected && selectedLabel ? <span className="badge badge-primary badge-xs mt-1">{selectedLabel}</span> : null}
+        </span>
         {selected ? (
           <span className="inline-flex items-center gap-1 text-primary">
             <FiCheck aria-hidden="true" className="size-4" />

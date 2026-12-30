@@ -8,13 +8,20 @@ import {
   keyThemeColorKeys,
   presetById,
   presetsFor,
-  systemThemeId,
   themeColorKeys,
   type KeyThemeColor,
   type ThemeColorKey,
   type ThemeColors,
 } from '../lib/theme/presets'
-import { exportTheme, parseImportedTheme, themeSchemeOf, type CustomTheme } from '../lib/theme/themeStore'
+import {
+  activeThemeId,
+  exportTheme,
+  parseImportedTheme,
+  showingScheme,
+  themeSchemeOf,
+  type CustomTheme,
+  type ThemeMode,
+} from '../lib/theme/themeStore'
 import { downloadBlob } from '../lib/download'
 import { appShortcuts, isMacPlatform, shortcutKeys } from '../lib/shortcuts'
 
@@ -41,6 +48,9 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
   const [advanced, setAdvanced] = useState(false)
   const [importText, setImportText] = useState('')
   const [message, setMessage] = useState<string | null>(null)
+  const prefersDark = typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
+  const currentSide = showingScheme(appearance.settings, prefersDark)
+  const [themeTab, setThemeTab] = useState<'light' | 'dark'>(currentSide)
 
   function openBuilder(theme: CustomTheme, nextScheme: 'light' | 'dark') {
     setDraft(theme)
@@ -174,112 +184,111 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
             <button
               type="button"
               className="btn btn-primary btn-sm"
-              onClick={() => startFrom(appearance.settings.themeId === systemThemeId ? 'light' : appearance.settings.themeId)}
+              onClick={() => startFrom(activeThemeId(appearance.settings, prefersDark))}
             >
               New theme
             </button>
           </div>
 
-          <button
-            type="button"
-            className={`flex w-full items-center justify-between rounded-box border px-3 py-2 text-left ${
-              appearance.settings.themeId === systemThemeId ? 'border-primary ring-2 ring-primary' : 'border-base-300'
-            }`}
-            aria-pressed={appearance.settings.themeId === systemThemeId}
-            onClick={() => appearance.setThemeId(systemThemeId)}
-          >
-            <span className="text-sm font-medium">System</span>
-            {appearance.settings.themeId === systemThemeId ? <span className="text-xs text-primary">Selected</span> : null}
-          </button>
+          <div className="join w-full" role="group" aria-label="Theme mode">
+            {(['system', 'light', 'dark'] as ThemeMode[]).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className={`btn btn-sm join-item flex-1 ${appearance.settings.themeId === mode ? 'btn-active' : ''}`}
+                aria-pressed={appearance.settings.themeId === mode}
+                onClick={() => {
+                  appearance.setMode(mode)
+                  if (mode !== 'system') setThemeTab(mode)
+                }}
+              >
+                {mode === 'system' ? 'System' : mode === 'light' ? 'Light' : 'Dark'}
+              </button>
+            ))}
+          </div>
 
-          <ThemePairPicker
-            label="Light mode theme"
-            value={appearance.settings.lightThemeId}
-            options={themeChoices('light', appearance.settings.customThemes)}
-            compact={compact}
-            onChange={(themeId) => appearance.setPreferredTheme('light', themeId)}
-          />
-          <ThemePairPicker
-            label="Dark mode theme"
-            value={appearance.settings.darkThemeId}
-            options={themeChoices('dark', appearance.settings.customThemes)}
-            compact={compact}
-            onChange={(themeId) => appearance.setPreferredTheme('dark', themeId)}
-          />
+          <div role="tablist" aria-label="Theme lists" className="tabs tabs-box w-full">
+            {(['light', 'dark'] as const).map((side) => (
+              <button
+                key={side}
+                type="button"
+                role="tab"
+                id={`theme-tab-${side}`}
+                className={`tab flex-1 gap-1 ${themeTab === side ? 'tab-active' : ''}`}
+                aria-selected={themeTab === side}
+                aria-controls={`theme-panel-${side}`}
+                onClick={() => setThemeTab(side)}
+              >
+                {side === 'light' ? 'Light' : 'Dark'}
+                {currentSide === side ? <span className="badge badge-primary badge-xs">Active</span> : null}
+              </button>
+            ))}
+          </div>
 
-          <ThemeGroup
-            title="Light"
-            presets={presetsFor('light')}
-            selectedId={appearance.settings.themeId}
-            onSelect={appearance.setThemeId}
-            onCustomize={startFrom}
-            compact={compact}
-          />
-          <ThemeGroup
-            title="Dark"
-            presets={presetsFor('dark')}
-            selectedId={appearance.settings.themeId}
-            onSelect={appearance.setThemeId}
-            onCustomize={startFrom}
-            compact={compact}
-          />
-
-          {appearance.settings.customThemes.length > 0 ? (
-            <div className="flex flex-col gap-2">
-              <div className="divider my-0 text-xs">Custom</div>
-              <div className={`grid gap-2 ${compact ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'}`}>
-                {appearance.settings.customThemes.map((theme) => (
+          <div role="tabpanel" id={`theme-panel-${themeTab}`} aria-labelledby={`theme-tab-${themeTab}`} className="flex flex-col gap-2">
+            {themeTab !== currentSide ? (
+              <p className="text-xs text-base-content/70">Used when {themeTab === 'dark' ? 'Dark' : 'Light'} mode is on.</p>
+            ) : null}
+            <div className={`grid gap-2 ${compact ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'}`}>
+              {themeChoices(themeTab, appearance.settings.customThemes).map((theme) => {
+                const selectedId = themeTab === 'light' ? appearance.settings.lightThemeId : appearance.settings.darkThemeId
+                const custom = appearance.settings.customThemes.find((item) => item.id === theme.id)
+                return (
                   <ThemePickCard
                     key={theme.id}
                     name={theme.name}
-                    selected={appearance.settings.themeId === theme.id}
+                    selected={selectedId === theme.id}
+                    selectedLabel={themeTab === 'light' ? 'Your light theme' : 'Your dark theme'}
+                    custom={Boolean(custom)}
                     colors={theme.colors}
-                    onSelect={() => appearance.setThemeId(theme.id)}
+                    onSelect={() => appearance.setPreferredTheme(themeTab, theme.id)}
+                    onCustomize={custom ? undefined : () => startFrom(theme.id)}
                     menu={
-                      <div className="dropdown dropdown-end">
-                        <button type="button" tabIndex={0} className="btn btn-ghost btn-xs" aria-label={`${theme.name} theme menu`}>
-                          Menu
-                        </button>
-                        <ul tabIndex={0} className="menu dropdown-content z-20 w-40 rounded-box border border-base-300 bg-base-100 p-1 shadow">
-                        <li>
-                          <button type="button" onClick={() => startFrom(theme.id)}>
-                            Edit
+                      custom ? (
+                        <div className="dropdown dropdown-end">
+                          <button type="button" tabIndex={0} className="btn btn-ghost btn-xs" aria-label={`${theme.name} theme menu`}>
+                            Menu
                           </button>
-                        </li>
-                        <li>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const copy = {
-                                ...theme,
-                                id: `custom-${crypto.randomUUID()}`,
-                                name: `${theme.name} copy`,
-                                colors: { ...theme.colors },
-                              }
-                              appearance.saveCustomTheme(copy)
-                            }}
-                          >
-                            Duplicate
-                          </button>
-                        </li>
-                        <li>
-                          <button type="button" onClick={() => void exportThemeFile(theme)}>
-                            Export
-                          </button>
-                        </li>
-                        <li>
-                          <button type="button" className="text-error" onClick={() => appearance.deleteCustomTheme(theme.id)}>
-                            Delete
-                          </button>
-                        </li>
-                        </ul>
-                      </div>
+                          <ul tabIndex={0} className="menu dropdown-content z-20 w-40 rounded-box border border-base-300 bg-base-100 p-1 shadow">
+                            <li>
+                              <button type="button" onClick={() => startFrom(theme.id)}>
+                                Edit
+                              </button>
+                            </li>
+                            <li>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  appearance.saveCustomTheme({
+                                    ...custom,
+                                    id: `custom-${crypto.randomUUID()}`,
+                                    name: `${custom.name} copy`,
+                                    colors: { ...custom.colors },
+                                  })
+                                }}
+                              >
+                                Duplicate
+                              </button>
+                            </li>
+                            <li>
+                              <button type="button" onClick={() => void exportThemeFile(custom)}>
+                                Export
+                              </button>
+                            </li>
+                            <li>
+                              <button type="button" className="text-error" onClick={() => appearance.deleteCustomTheme(custom.id)}>
+                                Delete
+                              </button>
+                            </li>
+                          </ul>
+                        </div>
+                      ) : null
                     }
                   />
-                ))}
-              </div>
+                )
+              })}
             </div>
-          ) : null}
+          </div>
         </div>
       </section>
 
@@ -466,40 +475,6 @@ function relativeDark(hex: string): boolean {
   return luminance < 0.4
 }
 
-function ThemeGroup({
-  title,
-  presets,
-  selectedId,
-  onSelect,
-  onCustomize,
-  compact,
-}: {
-  title: string
-  presets: { id: string; name: string; colors: ThemeColors }[]
-  selectedId: string
-  onSelect: (id: string) => void
-  onCustomize: (id: string) => void
-  compact: boolean
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="divider my-0 text-xs">{title}</div>
-      <div className={`grid gap-2 ${compact ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'}`}>
-        {presets.map((preset) => (
-          <ThemePickCard
-            key={preset.id}
-            name={preset.name}
-            selected={selectedId === preset.id}
-            colors={preset.colors}
-            onSelect={() => onSelect(preset.id)}
-            onCustomize={() => onCustomize(preset.id)}
-          />
-        ))}
-      </div>
-    </div>
-  )
-}
-
 function themeChoices(scheme: 'light' | 'dark', customThemes: CustomTheme[]) {
   return [
     ...presetsFor(scheme).map((preset) => ({ id: preset.id, name: preset.name, colors: preset.colors })),
@@ -507,37 +482,6 @@ function themeChoices(scheme: 'light' | 'dark', customThemes: CustomTheme[]) {
       .filter((theme) => themeSchemeOf(theme.id, customThemes) === scheme)
       .map((theme) => ({ id: theme.id, name: theme.name, colors: theme.colors })),
   ]
-}
-
-function ThemePairPicker({
-  label,
-  value,
-  options,
-  compact,
-  onChange,
-}: {
-  label: string
-  value: string
-  options: { id: string; name: string; colors: ThemeColors }[]
-  compact: boolean
-  onChange: (themeId: string) => void
-}) {
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="text-sm">{label}</legend>
-      <div className={`grid gap-2 ${compact ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'}`}>
-        {options.map((option) => (
-          <ThemePickCard
-            key={option.id}
-            name={option.name}
-            selected={value === option.id}
-            colors={option.colors}
-            onSelect={() => onChange(option.id)}
-          />
-        ))}
-      </div>
-    </fieldset>
-  )
 }
 
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {

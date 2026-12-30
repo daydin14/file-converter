@@ -39,7 +39,7 @@ describe('theme import and persistence', () => {
       }),
     )
     const restored = readAppearance(store)
-    expect(restored.themeId).toBe('custom-old')
+    expect(restored.themeId).toBe('light')
     expect(restored.lightThemeId).toBe('custom-old')
     expect(restored.customThemes[0]?.name).toBe('Saved')
     expect(restored.customThemes[0]?.colors.primary).toBe(light.colors.primary)
@@ -51,7 +51,7 @@ describe('theme import and persistence', () => {
     if (!light) throw new Error('missing preset')
     writeAppearance(
       {
-        themeId: 'custom-1',
+        themeId: 'light',
         lightThemeId: 'custom-1',
         darkThemeId: 'dark',
         autoDownload: true,
@@ -60,7 +60,7 @@ describe('theme import and persistence', () => {
       store,
     )
     const restored = readAppearance(store)
-    expect(restored.themeId).toBe('custom-1')
+    expect(restored.themeId).toBe('light')
     expect(restored.lightThemeId).toBe('custom-1')
     expect(restored.autoDownload).toBe(true)
     expect(restored.customThemes).toHaveLength(1)
@@ -70,9 +70,27 @@ describe('theme import and persistence', () => {
     const store = memoryStore()
     store.setItem('file-converter-appearance', JSON.stringify({ themeId: 'sepia', autoDownload: false, customThemes: [] }))
     const restored = readAppearance(store)
-    expect(restored.themeId).toBe('sepia')
+    expect(restored.themeId).toBe('light')
     expect(restored.lightThemeId).toBe('sepia')
     expect(restored.darkThemeId).toBe('dark')
+  })
+
+  it('keeps a saved mode and pair after the theme id became a mode', () => {
+    const store = memoryStore()
+    store.setItem(
+      'file-converter-appearance',
+      JSON.stringify({
+        themeId: 'light',
+        lightThemeId: 'sepia',
+        darkThemeId: 'midnight',
+        autoDownload: false,
+        customThemes: [],
+      }),
+    )
+    const restored = readAppearance(store)
+    expect(restored.themeId).toBe('light')
+    expect(restored.lightThemeId).toBe('sepia')
+    expect(restored.darkThemeId).toBe('midnight')
   })
 
   it('falls back when a saved pair theme is missing or on the wrong side', () => {

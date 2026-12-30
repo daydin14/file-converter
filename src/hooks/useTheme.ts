@@ -1,12 +1,12 @@
 import { useAppearance } from './useAppearance'
 
 export function useTheme() {
-  const { settings, setThemeId } = useAppearance()
+  const { settings, setMode } = useAppearance()
   const dark = document.documentElement.style.colorScheme === 'dark'
 
   return {
     theme: dark ? 'ink' : 'paper',
-    toggle: () => setThemeId(dark ? settings.lightThemeId : settings.darkThemeId),
+    toggle: () => setMode(dark ? 'light' : 'dark'),
     themeId: settings.themeId,
   }
 }
