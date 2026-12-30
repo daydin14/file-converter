@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { ThemePickCard } from './ThemePalette'
 import { useAppearance } from '../hooks/useAppearance'
 import { contrastRatio, meetsWcagAa, normalizeHex } from '../lib/theme/contrast'
 import { resolveTheme } from '../lib/theme/applyTheme'
@@ -179,29 +180,32 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
             </button>
           </div>
 
-          <ThemeCard
-            name="System"
-            selected={appearance.settings.themeId === systemThemeId}
-            colors={presetById('light')!.colors}
-            onSelect={() => appearance.setThemeId(systemThemeId)}
-          />
+          <button
+            type="button"
+            className={`flex w-full items-center justify-between rounded-box border px-3 py-2 text-left ${
+              appearance.settings.themeId === systemThemeId ? 'border-primary ring-2 ring-primary' : 'border-base-300'
+            }`}
+            aria-pressed={appearance.settings.themeId === systemThemeId}
+            onClick={() => appearance.setThemeId(systemThemeId)}
+          >
+            <span className="text-sm font-medium">System</span>
+            {appearance.settings.themeId === systemThemeId ? <span className="text-xs text-primary">Selected</span> : null}
+          </button>
 
-          <div className={`grid gap-2 ${compact ? '' : 'sm:grid-cols-2'}`}>
-            <ThemePairSelect
-              id="light-mode-theme"
-              label="Light mode theme"
-              value={appearance.settings.lightThemeId}
-              options={themeChoices('light', appearance.settings.customThemes)}
-              onChange={(themeId) => appearance.setPreferredTheme('light', themeId)}
-            />
-            <ThemePairSelect
-              id="dark-mode-theme"
-              label="Dark mode theme"
-              value={appearance.settings.darkThemeId}
-              options={themeChoices('dark', appearance.settings.customThemes)}
-              onChange={(themeId) => appearance.setPreferredTheme('dark', themeId)}
-            />
-          </div>
+          <ThemePairPicker
+            label="Light mode theme"
+            value={appearance.settings.lightThemeId}
+            options={themeChoices('light', appearance.settings.customThemes)}
+            compact={compact}
+            onChange={(themeId) => appearance.setPreferredTheme('light', themeId)}
+          />
+          <ThemePairPicker
+            label="Dark mode theme"
+            value={appearance.settings.darkThemeId}
+            options={themeChoices('dark', appearance.settings.customThemes)}
+            compact={compact}
+            onChange={(themeId) => appearance.setPreferredTheme('dark', themeId)}
+          />
 
           <ThemeGroup
             title="Light"
@@ -209,6 +213,7 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
             selectedId={appearance.settings.themeId}
             onSelect={appearance.setThemeId}
             onCustomize={startFrom}
+            compact={compact}
           />
           <ThemeGroup
             title="Dark"
@@ -216,21 +221,26 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
             selectedId={appearance.settings.themeId}
             onSelect={appearance.setThemeId}
             onCustomize={startFrom}
+            compact={compact}
           />
 
           {appearance.settings.customThemes.length > 0 ? (
             <div className="flex flex-col gap-2">
               <div className="divider my-0 text-xs">Custom</div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className={`grid gap-2 ${compact ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'}`}>
                 {appearance.settings.customThemes.map((theme) => (
-                  <ThemeCard
+                  <ThemePickCard
                     key={theme.id}
                     name={theme.name}
                     selected={appearance.settings.themeId === theme.id}
                     colors={theme.colors}
                     onSelect={() => appearance.setThemeId(theme.id)}
                     menu={
-                      <ul className="menu dropdown-content z-20 w-40 rounded-box border border-base-300 bg-base-100 p-1 shadow">
+                      <div className="dropdown dropdown-end">
+                        <button type="button" tabIndex={0} className="btn btn-ghost btn-xs" aria-label={`${theme.name} theme menu`}>
+                          Menu
+                        </button>
+                        <ul tabIndex={0} className="menu dropdown-content z-20 w-40 rounded-box border border-base-300 bg-base-100 p-1 shadow">
                         <li>
                           <button type="button" onClick={() => startFrom(theme.id)}>
                             Edit
@@ -262,7 +272,8 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
                             Delete
                           </button>
                         </li>
-                      </ul>
+                        </ul>
+                      </div>
                     }
                   />
                 ))}
@@ -461,19 +472,21 @@ function ThemeGroup({
   selectedId,
   onSelect,
   onCustomize,
+  compact,
 }: {
   title: string
   presets: { id: string; name: string; colors: ThemeColors }[]
   selectedId: string
   onSelect: (id: string) => void
   onCustomize: (id: string) => void
+  compact: boolean
 }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="divider my-0 text-xs">{title}</div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className={`grid gap-2 ${compact ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'}`}>
         {presets.map((preset) => (
-          <ThemeCard
+          <ThemePickCard
             key={preset.id}
             name={preset.name}
             selected={selectedId === preset.id}
@@ -489,87 +502,41 @@ function ThemeGroup({
 
 function themeChoices(scheme: 'light' | 'dark', customThemes: CustomTheme[]) {
   return [
-    ...presetsFor(scheme).map((preset) => ({ id: preset.id, name: preset.name })),
+    ...presetsFor(scheme).map((preset) => ({ id: preset.id, name: preset.name, colors: preset.colors })),
     ...customThemes
       .filter((theme) => themeSchemeOf(theme.id, customThemes) === scheme)
-      .map((theme) => ({ id: theme.id, name: theme.name })),
+      .map((theme) => ({ id: theme.id, name: theme.name, colors: theme.colors })),
   ]
 }
 
-function ThemePairSelect({
-  id,
+function ThemePairPicker({
   label,
   value,
   options,
+  compact,
   onChange,
 }: {
-  id: string
   label: string
   value: string
-  options: { id: string; name: string }[]
+  options: { id: string; name: string; colors: ThemeColors }[]
+  compact: boolean
   onChange: (themeId: string) => void
 }) {
   return (
-    <label className="flex flex-col gap-1" htmlFor={id}>
-      <span className="text-sm">{label}</span>
-      <select id={id} className="select select-sm w-full" value={value} onChange={(event) => onChange(event.target.value)}>
+    <fieldset className="flex flex-col gap-2">
+      <legend className="text-sm">{label}</legend>
+      <div className={`grid gap-2 ${compact ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'}`}>
         {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.name}
-          </option>
+          <ThemePickCard
+            key={option.id}
+            name={option.name}
+            selected={value === option.id}
+            colors={option.colors}
+            onSelect={() => onChange(option.id)}
+          />
         ))}
-      </select>
-    </label>
-  )
-}
-
-function ThemeCard({
-  name,
-  selected,
-  colors,
-  onSelect,
-  onCustomize,
-  menu,
-}: {
-  name: string
-  selected: boolean
-  colors: ThemeColors
-  onSelect: () => void
-  onCustomize?: () => void
-  menu?: ReactNode
-}) {
-  return (
-    <div className={`card card-compact border bg-base-100 ${selected ? 'border-primary ring-2 ring-primary' : 'border-base-300'}`}>
-      <div className="card-body gap-2 p-2">
-        <button type="button" className="text-left" aria-pressed={selected} onClick={onSelect}>
-          <span className="flex h-8 overflow-hidden rounded-box border border-base-300" aria-hidden="true">
-            <span className="flex-1" style={{ background: colors.base200 }} />
-            <span className="flex-1" style={{ background: colors.base100 }} />
-            <span className="w-4" style={{ background: colors.primary }} />
-            <span className="w-4" style={{ background: colors.accent }} />
-          </span>
-          <span className="mt-1 flex items-center justify-between gap-1">
-            <span className="truncate text-sm font-medium">{name}</span>
-            {selected ? <span className="badge badge-primary badge-xs">On</span> : null}
-          </span>
-        </button>
-        <div className="flex items-center justify-end gap-1">
-          {onCustomize ? (
-            <button type="button" className="btn btn-ghost btn-xs" onClick={onCustomize}>
-              Customize
-            </button>
-          ) : null}
-          {menu ? (
-            <div className="dropdown dropdown-end">
-              <button type="button" tabIndex={0} className="btn btn-ghost btn-xs" aria-label={`${name} theme menu`}>
-                Menu
-              </button>
-              <div tabIndex={0}>{menu}</div>
-            </div>
-          ) : null}
-        </div>
       </div>
-    </div>
+    </fieldset>
   )
 }
 
