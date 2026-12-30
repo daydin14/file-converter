@@ -10,6 +10,7 @@ import { useAutoConvert } from '../hooks/useAutoConvert'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useFileQueue } from '../hooks/useFileQueue'
 import { usePasteFiles } from '../hooks/usePasteFiles'
+import { usePanelQueueAdd } from '../extension/usePanelTool'
 import { usePersistedSettings } from '../hooks/usePersistedSettings'
 import { errorMessage } from '../lib/errors'
 import { replaceExtension } from '../lib/filenames'
@@ -93,7 +94,8 @@ export function ImagePage({ compact = false, initialFiles = noFiles }: { compact
     },
     [queue],
   )
-  usePasteFiles(addFiles)
+  const panelAdd = usePanelQueueAdd(addFiles, 'images', undefined, compact)
+  usePasteFiles(addFiles, !panelAdd)
 
   const convert = useCallback(async () => {
     if (queue.items.length === 0) return
@@ -328,6 +330,7 @@ export function ImagePage({ compact = false, initialFiles = noFiles }: { compact
       />
       <FileQueue
         compact={compact}
+        panelAdd={panelAdd}
         items={queue.items}
         onRemove={queue.remove}
         onCompare={(id) => {

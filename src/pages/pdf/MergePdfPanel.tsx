@@ -6,6 +6,7 @@ import { ToolActions } from '../../components/ToolActions'
 import { useAutoConvert } from '../../hooks/useAutoConvert'
 import { useFileQueue } from '../../hooks/useFileQueue'
 import { usePasteFiles } from '../../hooks/usePasteFiles'
+import { usePanelQueueAdd } from '../../extension/usePanelTool'
 import { toBlob } from '../../lib/bytes'
 import { shouldAutoDownload } from '../../lib/autoDownload'
 import { downloadBlob } from '../../lib/download'
@@ -31,7 +32,8 @@ export function MergePdfPanel({ compact = false, initialFiles = noFiles }: { com
   }, [initialFiles, queue])
 
   const addFiles = useCallback((files: File[] | FileList) => queue.addFiles(files, rejectPdf), [queue])
-  usePasteFiles(addFiles)
+  const panelAdd = usePanelQueueAdd(addFiles, 'pdf', 'merge', compact)
+  usePasteFiles(addFiles, !panelAdd)
 
   const convert = useCallback(async () => {
     if (queue.items.length < 2) {
@@ -84,7 +86,7 @@ export function MergePdfPanel({ compact = false, initialFiles = noFiles }: { com
         onClear={queue.clear}
       />
       {result ? <p className="text-sm text-success">Ready: {result.filename}</p> : null}
-      <FileQueue compact={compact} items={queue.items} onRemove={queue.remove} onMove={queue.move} />
+      <FileQueue compact={compact} panelAdd={panelAdd} items={queue.items} onRemove={queue.remove} onMove={queue.move} />
     </div>
   )
 }

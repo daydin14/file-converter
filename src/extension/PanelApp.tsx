@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { FiExternalLink, FiMoon, FiSettings, FiSun } from 'react-icons/fi'
 import { SettingsView } from '../components/SettingsView'
 import { UniversalDrop } from '../components/UniversalDrop'
@@ -7,6 +7,8 @@ import { shortcutById, shortcutKeys } from '../lib/shortcuts'
 import type { PdfMode } from '../pages/PdfPage'
 import { DataTool } from './DataTool'
 import { ImageTool } from './ImageTool'
+import { PanelToolProvider } from './PanelToolContext'
+import { usePanelTool } from './usePanelTool'
 import { PdfTool } from './PdfTool'
 
 const tools = [
@@ -35,6 +37,7 @@ export function PanelApp() {
   }, [])
 
   return (
+    <PanelToolProvider>
     <div className="flex min-h-screen flex-col bg-base-200">
       <header className="sticky top-0 z-10 border-b border-base-300 bg-base-100/95 px-3 py-2 backdrop-blur">
         <div className="flex items-center justify-between gap-2">
@@ -83,15 +86,19 @@ export function PanelApp() {
         )}
       </header>
 
-      <main className="flex flex-1 flex-col gap-3 px-3 py-3">
+      <main className="flex min-w-0 flex-1 flex-col gap-3 px-3 py-3">
         {settingsOpen ? (
           <SettingsView compact />
         ) : (
           <>
-        <UniversalDrop compact onRoute={(next, files, mode) => openRoute(next, files, mode)} />
-        {tool === 'images' ? <ImageTool key={`images-${routeKey}`} files={toolFiles} /> : null}
-        {tool === 'pdf' ? <PdfTool key={`pdf-${routeKey}`} mode={pdfMode} files={pdfFiles} /> : null}
-        {tool === 'data' ? <DataTool key={`data-${routeKey}`} files={toolFiles} /> : null}
+        <PanelRoutes
+          tool={tool}
+          pdfMode={pdfMode}
+          pdfFiles={pdfFiles}
+          toolFiles={toolFiles}
+          routeKey={routeKey}
+          onRoute={openRoute}
+        />
           </>
         )}
       </main>
@@ -106,6 +113,39 @@ export function PanelApp() {
         </button>
       </footer>
     </div>
+    </PanelToolProvider>
+  )
+}
+
+function PanelRoutes({
+  tool,
+  pdfMode,
+  pdfFiles,
+  toolFiles,
+  routeKey,
+  onRoute,
+}: {
+  tool: ToolId
+  pdfMode: PdfMode | undefined
+  pdfFiles: File[]
+  toolFiles: File[]
+  routeKey: number
+  onRoute: (next: ToolId, files: File[], mode?: 'render') => void
+}) {
+  const panel = usePanelTool()
+  const setRouteHandler = panel?.setRouteHandler
+  useEffect(() => {
+    setRouteHandler?.(onRoute)
+    return () => setRouteHandler?.(null)
+  }, [onRoute, setRouteHandler])
+
+  return (
+    <>
+      <UniversalDrop compact onRoute={(next, files, mode) => onRoute(next, files, mode)} />
+      {tool === 'images' ? <ImageTool key={`images-${routeKey}`} files={toolFiles} /> : null}
+      {tool === 'pdf' ? <PdfTool key={`pdf-${routeKey}`} mode={pdfMode} files={pdfFiles} /> : null}
+      {tool === 'data' ? <DataTool key={`data-${routeKey}`} files={toolFiles} /> : null}
+    </>
   )
 }
 

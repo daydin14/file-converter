@@ -10,6 +10,7 @@ import { useAutoConvert } from '../hooks/useAutoConvert'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useFileQueue, type QueueItem } from '../hooks/useFileQueue'
 import { usePasteFiles } from '../hooks/usePasteFiles'
+import { usePanelQueueAdd } from '../extension/usePanelTool'
 import { usePersistedSettings } from '../hooks/usePersistedSettings'
 import {
   convertData,
@@ -91,7 +92,8 @@ export function DataPage({ compact = false, initialFiles = noFiles }: { compact?
     },
     [queue],
   )
-  usePasteFiles(addFiles)
+  const panelAdd = usePanelQueueAdd(addFiles, 'data', undefined, compact)
+  usePasteFiles(addFiles, !panelAdd)
 
   useEffect(() => {
     const item = queue.items[0]
@@ -320,6 +322,7 @@ export function DataPage({ compact = false, initialFiles = noFiles }: { compact?
       <div className={compact ? 'flex flex-col gap-3' : 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,1fr)]'}>
         <FileQueue
           compact={compact}
+          panelAdd={panelAdd}
           items={queue.items}
           onRemove={queue.remove}
           onSelect={setSelectedId}

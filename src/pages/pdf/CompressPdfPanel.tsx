@@ -6,6 +6,8 @@ import { ResetDefaults, ToolActions } from '../../components/ToolActions'
 import { WorkProgress, WorkingBadge } from '../../components/WorkProgress'
 import { useFileQueue, type QueueItem } from '../../hooks/useFileQueue'
 import { usePasteFiles } from '../../hooks/usePasteFiles'
+import { usePanelQueueAdd } from '../../extension/usePanelTool'
+import { PanelQueueDrop } from '../../components/PanelQueueDrop'
 import { usePersistedSettings } from '../../hooks/usePersistedSettings'
 import { errorMessage } from '../../lib/errors'
 import { replaceExtension } from '../../lib/filenames'
@@ -33,7 +35,8 @@ export function CompressPdfPanel({ compact = false, initialFiles = noFiles }: { 
   }, [initialFiles, queue])
 
   const addFiles = useCallback((files: File[] | FileList) => queue.addFiles(files, rejectPdf), [queue])
-  usePasteFiles(addFiles)
+  const panelAdd = usePanelQueueAdd(addFiles, 'pdf', 'compress', compact)
+  usePasteFiles(addFiles, !panelAdd)
 
   async function compressAll() {
     if (queue.items.length === 0) return
@@ -123,8 +126,28 @@ export function CompressPdfPanel({ compact = false, initialFiles = noFiles }: { 
         Compress PDF
       </button>
       {busy ? <CompressProgress items={queue.items} /> : null}
+      {panelAdd ? (
+        <PanelQueueDrop accept={panelAdd.accept} multiple={panelAdd.multiple} hint={panelAdd.hint} onFiles={panelAdd.onFiles}>
+          <CompressFileList items={queue.items} />
+        </PanelQueueDrop>
+      ) : (
+        <CompressFileList items={queue.items} emptyLabel={false} />
+      )}
+    </div>
+  )
+}
+
+function CompressFileList({ items, emptyLabel = true }: { items: QueueItem[]; emptyLabel?: boolean }) {
+  if (items.length === 0 && emptyLabel) {
+    return (
+      <p aria-live="polite" className="text-sm text-base-content/70">
+        No files yet.
+      </p>
+    )
+  }
+  return (
       <ul className="flex flex-col gap-2" aria-label="Compressed files">
-        {queue.items.map((item) => (
+        {items.map((item) => (
           <li key={item.id} className="rounded-box border border-base-300 bg-base-100 p-3 text-sm">
             <div className="flex items-center justify-between gap-2">
               <p className="font-medium">{item.name}</p>
@@ -135,7 +158,6 @@ export function CompressPdfPanel({ compact = false, initialFiles = noFiles }: { 
           </li>
         ))}
       </ul>
-    </div>
   )
 }
 

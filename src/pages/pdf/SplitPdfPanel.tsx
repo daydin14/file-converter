@@ -7,6 +7,7 @@ import { ResetDefaults, ToolActions } from '../../components/ToolActions'
 import { useAutoConvert } from '../../hooks/useAutoConvert'
 import { useFileQueue } from '../../hooks/useFileQueue'
 import { usePasteFiles } from '../../hooks/usePasteFiles'
+import { usePanelQueueAdd } from '../../extension/usePanelTool'
 import { usePersistedSettings } from '../../hooks/usePersistedSettings'
 import { toBlob } from '../../lib/bytes'
 import { ConversionError, errorMessage } from '../../lib/errors'
@@ -42,7 +43,8 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
   }, [initialFiles, queue])
 
   const addFiles = useCallback((files: File[] | FileList) => queue.addFiles(files, rejectPdf), [queue])
-  usePasteFiles(addFiles)
+  const panelAdd = usePanelQueueAdd(addFiles, 'pdf', 'split', compact)
+  usePasteFiles(addFiles, !panelAdd)
 
   const convert = useCallback(async () => {
     if (queue.items.length === 0) return
@@ -168,7 +170,7 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
         }
         onClear={queue.clear}
       />
-      <FileQueue compact={compact} items={queue.items} onRemove={queue.remove} />
+      <FileQueue compact={compact} panelAdd={panelAdd} items={queue.items} onRemove={queue.remove} />
     </div>
   )
 }

@@ -5,6 +5,8 @@ import { Notice } from '../../components/Notice'
 import { ToolActions } from '../../components/ToolActions'
 import { useFileQueue } from '../../hooks/useFileQueue'
 import { usePasteFiles } from '../../hooks/usePasteFiles'
+import { usePanelQueueAdd } from '../../extension/usePanelTool'
+import { PanelQueueDrop } from '../../components/PanelQueueDrop'
 import { toBlob } from '../../lib/bytes'
 import { errorMessage } from '../../lib/errors'
 import { replaceExtension } from '../../lib/filenames'
@@ -43,7 +45,8 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
     },
     [queue],
   )
-  usePasteFiles(addFiles)
+  const panelAdd = usePanelQueueAdd(addFiles, 'pdf', 'edit', compact)
+  usePasteFiles(addFiles, !panelAdd)
 
   useEffect(() => {
     let cancelled = false
@@ -139,6 +142,11 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
         />
       )}
       <Notice message={message ?? queue.notice} />
+      {panelAdd ? (
+        <PanelQueueDrop accept={panelAdd.accept} multiple={panelAdd.multiple} hint={panelAdd.hint} onFiles={panelAdd.onFiles}>
+          <p className="text-sm text-base-content/70">{source ? source.name : 'No PDF yet.'}</p>
+        </PanelQueueDrop>
+      ) : null}
       {busy ? (
         <div className="flex flex-col gap-2" aria-live="polite">
           <WorkingBadge />

@@ -1,4 +1,5 @@
 import { FiArrowDown, FiArrowUp, FiTrash2 } from 'react-icons/fi'
+import { PanelQueueDrop } from './PanelQueueDrop'
 import { formatBytes } from '../lib/limits'
 import { queueStatusText } from '../lib/statusText'
 import type { QueueItem } from '../hooks/useFileQueue'
@@ -32,6 +33,7 @@ export function FileQueue({
   onCompare,
   selectedId,
   compact = false,
+  panelAdd,
 }: {
   items: QueueItem[]
   onRemove: (id: string) => void
@@ -40,16 +42,28 @@ export function FileQueue({
   onCompare?: (id: string) => void
   selectedId?: string | null
   compact?: boolean
+  panelAdd?: {
+    accept: string
+    multiple: boolean
+    hint: string
+    onFiles: (files: File[]) => void
+  }
 }) {
   if (items.length === 0) {
-    return (
+    const empty = (
       <p aria-live="polite" className="text-sm text-base-content/70">
         No files yet.
       </p>
     )
+    if (!panelAdd) return empty
+    return (
+      <PanelQueueDrop accept={panelAdd.accept} multiple={panelAdd.multiple} hint={panelAdd.hint} onFiles={panelAdd.onFiles}>
+        {empty}
+      </PanelQueueDrop>
+    )
   }
 
-  return (
+  const list = (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
         <p aria-live="polite" className="text-sm text-base-content/70">
@@ -136,6 +150,13 @@ export function FileQueue({
         })}
       </ul>
     </div>
+  )
+
+  if (!panelAdd) return list
+  return (
+    <PanelQueueDrop accept={panelAdd.accept} multiple={panelAdd.multiple} hint={panelAdd.hint} onFiles={panelAdd.onFiles}>
+      {list}
+    </PanelQueueDrop>
   )
 }
 

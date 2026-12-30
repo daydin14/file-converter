@@ -25,6 +25,13 @@ describe('planAdditions', () => {
     expect(result.error).toContain('25 MB')
   })
 
+  it('appends a later drop onto files already in the queue', () => {
+    const current = [{ name: 'one.pdf', size: 20 }]
+    const result = planAdditions(current, [{ name: 'two.pdf', size: 20 }, { name: 'three.pdf', size: 20 }], 'pdf')
+    expect(result.accepted.map((file) => file.name)).toEqual(['two.pdf', 'three.pdf'])
+    expect(result.error).toBeNull()
+  })
+
   it('stops when the batch is full', () => {
     const current = Array.from({ length: LIMITS.data.maxFiles }, () => ({ size: 10 }))
     const result = planAdditions(current, [{ name: 'extra.csv', size: 10 }], 'data')
