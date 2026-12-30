@@ -429,6 +429,17 @@ body {
   font-optical-sizing: auto;
 }
 
+.aura-google {
+  background-image: conic-gradient(
+    from var(--aura-angle),
+    #4285f4,
+    #ea4335,
+    #fbbc05,
+    #34a853,
+    #4285f4
+  );
+}
+
 .promo-shot {
   transition: transform 180ms ease, box-shadow 180ms ease;
 }

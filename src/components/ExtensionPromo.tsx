@@ -13,7 +13,7 @@ const installSteps = [
 
 const benefits = [
   { icon: FiSidebar, text: 'Opens from the toolbar in Chrome’s side panel.' },
-  { icon: FiTool, text: 'Same image, PDF, and data tools as this site.' },
+  { icon: FiTool, text: 'Same image, PDF, and data tools as this site. HEIC and HEIF photos can be opened, then saved as another image format.' },
   { icon: FiShield, text: 'Files never leave your device.' },
 ]
 
@@ -25,10 +25,28 @@ export function ExtensionPromo() {
     <section
       id="chrome-extension"
       aria-labelledby="chrome-extension-heading"
-      className="scroll-mt-24 rounded-box border border-base-300 bg-base-100 p-5 shadow-sm sm:p-6"
+      className="hero scroll-mt-24 rounded-box border border-base-300 bg-base-100 shadow-sm"
     >
-      <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,1.05fr)]">
-        <div>
+      <div className="hero-content w-full flex-col items-stretch gap-6 p-5 sm:p-6 lg:flex-row-reverse">
+        <div className="aura aura-google w-full lg:max-w-xl">
+          <figure className="promo-shot overflow-hidden rounded-box border border-base-300 bg-base-200 shadow-sm">
+            <div className="flex items-center gap-1.5 border-b border-base-300 bg-base-100 px-3 py-2" aria-hidden="true">
+              <span className="size-2.5 rounded-full bg-base-300" />
+              <span className="size-2.5 rounded-full bg-base-300" />
+              <span className="size-2.5 rounded-full bg-base-300" />
+              <span className="ml-2 truncate text-xs text-base-content/60">Chrome side panel</span>
+            </div>
+            <img
+              src={sidePanelShot}
+              alt="The converter open in Chrome’s side panel beside the website"
+              width={960}
+              height={600}
+              className="h-auto w-full"
+            />
+          </figure>
+        </div>
+
+        <div className="w-full lg:max-w-xl">
           <div className="flex flex-wrap items-center gap-2">
             <p className="inline-flex items-center gap-2 rounded-full border border-base-300 bg-base-200 px-3 py-1 text-sm font-semibold text-base-content">
               <SiGooglechrome aria-hidden="true" className="size-4 text-primary" />
@@ -44,7 +62,7 @@ export function ExtensionPromo() {
             Convert without leaving your tab
           </h2>
           <p className="mt-2 max-w-xl text-base leading-7 text-base-content/80">
-            Open the same converter from the Chrome toolbar and keep working on the page.
+            Open the same converter from the Chrome toolbar and keep working on the page. Drop images, including HEIC and HEIF, PDFs, or spreadsheets.
           </p>
           <ul className="mt-4 flex flex-col gap-2">
             {benefits.map((benefit) => {
@@ -82,22 +100,6 @@ export function ExtensionPromo() {
           )}
           <p className="mt-3 text-sm text-base-content/70">Also works in Chromium browsers such as Edge and Brave.</p>
         </div>
-
-        <figure className="promo-shot overflow-hidden rounded-box border border-base-300 bg-base-200 shadow-sm">
-          <div className="flex items-center gap-1.5 border-b border-base-300 bg-base-100 px-3 py-2" aria-hidden="true">
-            <span className="size-2.5 rounded-full bg-base-300" />
-            <span className="size-2.5 rounded-full bg-base-300" />
-            <span className="size-2.5 rounded-full bg-base-300" />
-            <span className="ml-2 truncate text-xs text-base-content/60">Chrome side panel</span>
-          </div>
-          <img
-            src={sidePanelShot}
-            alt="The converter open in Chrome’s side panel beside the website"
-            width={960}
-            height={600}
-            className="h-auto w-full"
-          />
-        </figure>
       </div>
     </section>
   )

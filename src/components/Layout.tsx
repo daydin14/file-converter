@@ -63,19 +63,23 @@ export function Layout() {
             </nav>
             {import.meta.env.VITE_EXTENSION === 'true' ? null : (
               <>
-                <a
-                  href={`${import.meta.env.BASE_URL}#chrome-extension`}
-                  className="btn btn-ghost btn-sm btn-square sm:hidden"
-                  aria-label="Get the extension"
-                >
-                  <FiDownload aria-hidden="true" className="size-4" />
-                </a>
-                <a
-                  href={`${import.meta.env.BASE_URL}#chrome-extension`}
-                  className="btn btn-ghost btn-sm hidden sm:inline-flex"
-                >
-                  Get the extension
-                </a>
+                <span className="aura aura-google aura-sm sm:hidden">
+                  <a
+                    href={`${import.meta.env.BASE_URL}#chrome-extension`}
+                    className="btn btn-sm btn-square border border-base-300 bg-base-100 text-base-content"
+                    aria-label="Get the extension"
+                  >
+                    <FiDownload aria-hidden="true" className="size-4" />
+                  </a>
+                </span>
+                <span className="aura aura-google aura-sm hidden sm:inline-flex">
+                  <a
+                    href={`${import.meta.env.BASE_URL}#chrome-extension`}
+                    className="btn btn-sm border border-base-300 bg-base-100 text-base-content"
+                  >
+                    Get the extension
+                  </a>
+                </span>
               </>
             )}
             <NavLink to="/settings" className="btn btn-ghost btn-sm btn-square" aria-label="Settings">

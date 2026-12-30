@@ -10,9 +10,9 @@ Convert images, PDFs, and spreadsheets in the browser. Files stay on the device:
 
 ## Features
 
-- Images: PNG, JPG, WebP, AVIF (when the browser can encode it), BMP, and ICO, with optional resize and quality. GIF files are read as a still frame.
-- PDFs: images to a PDF, merge, split or extract pages, and PDF pages to PNG or JPG.
-- Data: CSV, JSON, XML, YAML, and XLSX, with a preview before download.
+- Images: convert from PNG, JPG, WebP, AVIF, GIF, HEIC/HEIF, BMP, and ICO. Save as PNG, JPG, WebP, AVIF (when the browser can encode it), BMP, and ICO, with optional resize and quality. GIF files are read as a still frame. HEIC and HEIF are input only.
+- PDFs: convert from PDF, or from PNG, JPG, WebP, GIF, AVIF, HEIC/HEIF, BMP, and ICO when making a PDF. Save as PDF, or as PNG or JPG when exporting pages.
+- Data: convert from and save as CSV, JSON, XML, YAML, and XLSX, with a preview before download.
 - Drag and drop or the file picker, batches, per-file status, and download one file or a ZIP.
 - Friendly limits when a file or a batch is too large for the tab.
 - Light and dark themes, a responsive layout, and keyboard-reachable controls.
@@ -110,7 +110,7 @@ Pull requests and pushes to `master` also run lint, tests, the website build, an
 
 ## Limitations
 
-- Video, audio, SVG, and Office documents (Word, PowerPoint, legacy `.xls`) are not converted. HEIC and HEIF photos can be converted.
+- Video, audio, SVG, and Office documents (Word, PowerPoint, legacy `.xls`) are not converted. HEIC and HEIF photos can be opened and saved as PNG, JPG, WebP, AVIF, BMP, or ICO. They are not an output format.
 - GIF export is not available. An animated GIF becomes its first frame.
 - AVIF export depends on the browser. If it cannot encode AVIF, that choice is hidden.
 - BMP output is uncompressed 24-bit, so transparency is flattened onto white and files can be large.

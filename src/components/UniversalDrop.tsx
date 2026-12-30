@@ -31,7 +31,7 @@ export function UniversalDrop({
         compact={compact}
         accept={accept}
         title="Drop any supported file, or browse"
-        hint="Images, including HEIC, PDFs, CSV, JSON, XML, YAML, and XLSX. One kind at a time."
+        hint="Images, including HEIC and HEIF as input, PDFs, CSV, JSON, XML, YAML, and XLSX. One kind at a time."
         onFiles={(list) => handle([...list])}
       />
       <Notice message={message} />
