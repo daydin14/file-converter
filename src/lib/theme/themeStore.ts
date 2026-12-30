@@ -7,8 +7,10 @@ export interface CustomTheme {
   colors: ThemeColors
 }
 
+export type ThemeMode = 'system' | 'light' | 'dark'
+
 export interface AppearanceSettings {
-  themeId: string
+  themeId: ThemeMode
   lightThemeId: string
   darkThemeId: string
   autoDownload: boolean
@@ -43,6 +45,19 @@ export function preferredThemeId(
   return typeof id === 'string' && themeSchemeOf(id, customThemes) === scheme ? id : fallback
 }
 
+export function showingScheme(settings: AppearanceSettings, prefersDark: boolean): 'light' | 'dark' {
+  if (settings.themeId === 'system') return prefersDark ? 'dark' : 'light'
+  return settings.themeId === 'dark' ? 'dark' : 'light'
+}
+
+export function activeThemeId(settings: AppearanceSettings, prefersDark: boolean): string {
+  return showingScheme(settings, prefersDark) === 'dark' ? settings.darkThemeId : settings.lightThemeId
+}
+
+export function isThemeMode(value: unknown): value is ThemeMode {
+  return value === 'system' || value === 'light' || value === 'dark'
+}
+
 export function readAppearance(store: Pick<Storage, 'getItem'> | null = browserStore()): AppearanceSettings {
   if (!store) return { ...defaultAppearance, customThemes: [] }
   try {
@@ -70,16 +85,29 @@ export function parseAppearance(value: unknown): AppearanceSettings {
         return parsed ? [parsed] : []
       })
     : []
-  const themeId = typeof record.themeId === 'string' ? record.themeId : 'light'
-  const known = themeId === systemThemeId || Boolean(presetById(themeId)) || customThemes.some((theme) => theme.id === themeId)
-  const activeId = known ? themeId : 'light'
-  const activeScheme = themeSchemeOf(activeId, customThemes)
-  const storedLight = typeof record.lightThemeId === 'string' ? record.lightThemeId : activeScheme === 'light' ? activeId : 'light'
-  const storedDark = typeof record.darkThemeId === 'string' ? record.darkThemeId : activeScheme === 'dark' ? activeId : 'dark'
+  const rawThemeId = typeof record.themeId === 'string' ? record.themeId : 'light'
+  const pairPresent = typeof record.lightThemeId === 'string' && typeof record.darkThemeId === 'string'
+  const storedAsMode = rawThemeId === systemThemeId || ((rawThemeId === 'light' || rawThemeId === 'dark') && pairPresent)
+  const knownTheme = Boolean(presetById(rawThemeId)) || customThemes.some((theme) => theme.id === rawThemeId)
+  const legacyId = knownTheme ? rawThemeId : 'light'
+  const legacyScheme = themeSchemeOf(legacyId, customThemes) ?? 'light'
+  const mode: ThemeMode = storedAsMode && isThemeMode(rawThemeId) ? rawThemeId : legacyScheme
+  const storedLight =
+    typeof record.lightThemeId === 'string'
+      ? record.lightThemeId
+      : legacyScheme === 'light'
+        ? legacyId
+        : 'light'
+  const storedDark =
+    typeof record.darkThemeId === 'string' ? record.darkThemeId : legacyScheme === 'dark' ? legacyId : 'dark'
+  const lightThemeId =
+    !storedAsMode && legacyScheme === 'light' ? preferredThemeId(legacyId, 'light', customThemes) : preferredThemeId(storedLight, 'light', customThemes)
+  const darkThemeId =
+    !storedAsMode && legacyScheme === 'dark' ? preferredThemeId(legacyId, 'dark', customThemes) : preferredThemeId(storedDark, 'dark', customThemes)
   return {
-    themeId: activeId,
-    lightThemeId: preferredThemeId(storedLight, 'light', customThemes),
-    darkThemeId: preferredThemeId(storedDark, 'dark', customThemes),
+    themeId: mode,
+    lightThemeId,
+    darkThemeId,
     autoDownload: record.autoDownload === true,
     customThemes,
   }

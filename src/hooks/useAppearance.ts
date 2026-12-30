@@ -8,6 +8,7 @@ import {
   writeAppearance,
   type AppearanceSettings,
   type CustomTheme,
+  type ThemeMode,
 } from '../lib/theme/themeStore'
 
 export function useAppearance() {
@@ -38,15 +39,9 @@ export function useAppearance() {
     return () => media.removeEventListener('change', onChange)
   }, [settings])
 
-  const setThemeId = useCallback(
-    (themeId: string) => {
-      const scheme = themeSchemeOf(themeId, settings.customThemes)
-      save({
-        ...settings,
-        themeId,
-        lightThemeId: scheme === 'light' ? themeId : settings.lightThemeId,
-        darkThemeId: scheme === 'dark' ? themeId : settings.darkThemeId,
-      })
+  const setMode = useCallback(
+    (themeId: ThemeMode) => {
+      save({ ...settings, themeId })
     },
     [save, settings],
   )
@@ -54,14 +49,10 @@ export function useAppearance() {
   const setPreferredTheme = useCallback(
     (scheme: 'light' | 'dark', themeId: string) => {
       const nextId = preferredThemeId(themeId, scheme, settings.customThemes)
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-      const activeScheme =
-        settings.themeId === 'system' ? (prefersDark ? 'dark' : 'light') : themeSchemeOf(settings.themeId, settings.customThemes)
       save({
         ...settings,
         lightThemeId: scheme === 'light' ? nextId : settings.lightThemeId,
         darkThemeId: scheme === 'dark' ? nextId : settings.darkThemeId,
-        themeId: settings.themeId !== 'system' && activeScheme === scheme ? nextId : settings.themeId,
       })
     },
     [save, settings],
@@ -86,7 +77,6 @@ export function useAppearance() {
         scheme === 'dark' ? theme.id : settings.darkThemeId === theme.id ? 'dark' : settings.darkThemeId
       save({
         ...settings,
-        themeId: theme.id,
         customThemes,
         lightThemeId,
         darkThemeId,
@@ -100,13 +90,11 @@ export function useAppearance() {
       const customThemes = settings.customThemes.filter((theme) => theme.id !== id)
       const lightThemeId = settings.lightThemeId === id ? 'light' : settings.lightThemeId
       const darkThemeId = settings.darkThemeId === id ? 'dark' : settings.darkThemeId
-      const deletedScheme = themeSchemeOf(id, settings.customThemes)
       save({
         ...settings,
         customThemes,
         lightThemeId,
         darkThemeId,
-        themeId: settings.themeId === id ? (deletedScheme === 'dark' ? darkThemeId : lightThemeId) : settings.themeId,
       })
     },
     [save, settings],
@@ -116,5 +104,5 @@ export function useAppearance() {
     save({ ...defaultAppearance, customThemes: [] })
   }, [save])
 
-  return { settings, setThemeId, setPreferredTheme, setAutoDownload, saveCustomTheme, deleteCustomTheme, resetAppearance }
+  return { settings, setMode, setPreferredTheme, setAutoDownload, saveCustomTheme, deleteCustomTheme, resetAppearance }
 }

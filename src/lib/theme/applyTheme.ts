@@ -1,6 +1,6 @@
 import { readableOn, relativeLuminance } from './contrast'
-import { presetById, systemThemeId, type ThemeColors } from './presets'
-import { readAppearance, type AppearanceSettings, type CustomTheme } from './themeStore'
+import { presetById, type ThemeColors } from './presets'
+import { activeThemeId, readAppearance, type AppearanceSettings, type CustomTheme } from './themeStore'
 
 const variableByKey: Record<keyof ThemeColors, string> = {
   base100: '--color-base-100',
@@ -16,8 +16,7 @@ const variableByKey: Record<keyof ThemeColors, string> = {
 }
 
 export function resolveTheme(settings: AppearanceSettings, prefersDark: boolean): { id: string; colors: ThemeColors; colorScheme: 'light' | 'dark' } {
-  const themeId = settings.themeId === systemThemeId ? (prefersDark ? settings.darkThemeId : settings.lightThemeId) : settings.themeId
-  return resolveThemeId(themeId, settings.customThemes)
+  return resolveThemeId(activeThemeId(settings, prefersDark), settings.customThemes)
 }
 
 function resolveThemeId(

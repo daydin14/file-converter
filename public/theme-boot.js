@@ -62,7 +62,11 @@
     var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
     var lightThemeId = stored && stored.lightThemeId ? stored.lightThemeId : 'light'
     var darkThemeId = stored && stored.darkThemeId ? stored.darkThemeId : 'dark'
-    var chosenId = themeId === 'system' ? (prefersDark ? darkThemeId : lightThemeId) : themeId
+    var chosenId = themeId === 'system'
+      ? (prefersDark ? darkThemeId : lightThemeId)
+      : (themeId === 'light' || themeId === 'dark') && stored && stored.lightThemeId && stored.darkThemeId
+        ? (themeId === 'dark' ? darkThemeId : lightThemeId)
+        : themeId
     var custom = stored && Array.isArray(stored.customThemes) ? stored.customThemes.find(function (theme) { return theme && theme.id === chosenId }) : null
     var presetId = chosenId
     var preset = presets[presetId]
