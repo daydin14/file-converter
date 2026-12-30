@@ -84,14 +84,9 @@ Reload the extension on `chrome://extensions` after each rebuild.
 5. Privacy practices: the extension does not collect or transmit user data. Conversions run locally in the browser. It does not use analytics, and it does not request host permissions. The only permission is `sidePanel`, so the toolbar icon can open the converter beside the page. Say that plainly on the privacy form, and link a privacy policy if the dashboard asks for one. The website’s Google Tag Manager snippet is not part of the extension.
 6. Submit for review.
 
-To publish a GitHub Release with the zip attached, keep the git tag equal to `v` plus the `package.json` version, then push the tag:
+Bump the version in `package.json` and merge that change to `master` to release the extension. [`.github/workflows/extension-release.yml`](.github/workflows/extension-release.yml) reads that version on every push to `master`. If the tag `v<version>` does not exist yet, it builds the extension, creates the tag, and publishes a GitHub Release with `file-converter-extension-<version>.zip` attached. If the tag already exists, the workflow exits without doing anything. The same workflow can be started by hand from the Actions tab on `master`. The built manifest version is copied from `package.json`.
 
-```bash
-git tag v1.1.0
-git push origin v1.1.0
-```
-
-[`.github/workflows/extension-release.yml`](.github/workflows/extension-release.yml) builds the zip and attaches it to the release. After the Web Store listing exists, set `chromeWebStoreUrl` in [`src/config/extension.ts`](src/config/extension.ts) so the website button points at the listing instead of the releases page.
+After the Web Store listing exists, set `chromeWebStoreUrl` in [`src/config/extension.ts`](src/config/extension.ts) so the website button points at the listing instead of the releases page.
 
 ## GitHub Pages
 
