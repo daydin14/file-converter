@@ -440,6 +440,21 @@ body {
   );
 }
 
+.theme-palette-swatch {
+  transition: flex-grow 180ms ease;
+}
+
+.theme-palette-hex {
+  transition: opacity 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-palette-swatch,
+  .theme-palette-hex {
+    transition: none;
+  }
+}
+
 .promo-shot {
   display: inline-block;
   width: fit-content;
