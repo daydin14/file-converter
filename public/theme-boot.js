@@ -59,10 +59,12 @@
   try {
     var stored = JSON.parse(localStorage.getItem('file-converter-appearance') || 'null')
     var themeId = stored && stored.themeId ? stored.themeId : localStorage.getItem('file-converter-theme') === 'ink' ? 'dark' : 'light'
-    var custom = stored && Array.isArray(stored.customThemes) ? stored.customThemes.find(function (theme) { return theme && theme.id === themeId }) : null
-    var presetId = themeId === 'system'
-      ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-      : themeId
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+    var lightThemeId = stored && stored.lightThemeId ? stored.lightThemeId : 'light'
+    var darkThemeId = stored && stored.darkThemeId ? stored.darkThemeId : 'dark'
+    var chosenId = themeId === 'system' ? (prefersDark ? darkThemeId : lightThemeId) : themeId
+    var custom = stored && Array.isArray(stored.customThemes) ? stored.customThemes.find(function (theme) { return theme && theme.id === chosenId }) : null
+    var presetId = chosenId
     var preset = presets[presetId]
     if (custom && custom.colors && custom.colors.base100) {
       apply(custom.colors, luminance(custom.colors.base100) < 0.4 ? 'dark' : 'light')

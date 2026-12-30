@@ -16,12 +16,15 @@ const variableByKey: Record<keyof ThemeColors, string> = {
 }
 
 export function resolveTheme(settings: AppearanceSettings, prefersDark: boolean): { id: string; colors: ThemeColors; colorScheme: 'light' | 'dark' } {
-  if (settings.themeId === systemThemeId) {
-    const preset = presetById(prefersDark ? 'dark' : 'light')
-    if (!preset) throw new Error('Missing light or dark preset.')
-    return preset
-  }
-  const custom = settings.customThemes.find((theme) => theme.id === settings.themeId)
+  const themeId = settings.themeId === systemThemeId ? (prefersDark ? settings.darkThemeId : settings.lightThemeId) : settings.themeId
+  return resolveThemeId(themeId, settings.customThemes)
+}
+
+function resolveThemeId(
+  themeId: string,
+  customThemes: AppearanceSettings['customThemes'],
+): { id: string; colors: ThemeColors; colorScheme: 'light' | 'dark' } {
+  const custom = customThemes.find((theme) => theme.id === themeId)
   if (custom) {
     return {
       id: custom.id,
@@ -29,7 +32,7 @@ export function resolveTheme(settings: AppearanceSettings, prefersDark: boolean)
       colorScheme: relativeLuminance(custom.colors.base100) < 0.4 ? 'dark' : 'light',
     }
   }
-  return presetById(settings.themeId) ?? presetById('light')!
+  return presetById(themeId) ?? presetById('light')!
 }
 
 export function applyThemeColors(
