@@ -2,10 +2,10 @@ import { useCallback, useState } from 'react'
 import { FiArrowRight, FiFileText, FiImage, FiTable } from 'react-icons/fi'
 import { Link, useNavigate } from 'react-router'
 import type { IconType } from 'react-icons'
+import { ExtensionPromo } from '../components/ExtensionPromo'
 import { PrivacyNote } from '../components/PrivacyNote'
 import { Notice } from '../components/Notice'
 import { UniversalDrop } from '../components/UniversalDrop'
-import { chromeExtensionHref, chromeExtensionLinkLabel, chromeWebStoreUrl } from '../config/extension'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { usePasteFiles } from '../hooks/usePasteFiles'
 import { routeDroppedFiles } from '../lib/routeFiles'
@@ -121,6 +121,8 @@ export function HomePage() {
         })}
       </section>
 
+      {import.meta.env.VITE_EXTENSION === 'true' ? null : <ExtensionPromo />}
+
       <section className="grid gap-4 rounded-box border border-base-300 bg-base-100/70 p-5 sm:grid-cols-3">
         {[
           ['1', 'Drop files', 'Or use the file picker. Several files are fine.'],
@@ -134,20 +136,6 @@ export function HomePage() {
           </div>
         ))}
       </section>
-
-      {import.meta.env.VITE_EXTENSION === 'true' ? null : (
-        <section className="rounded-box border border-base-300 bg-base-100/80 p-5">
-          <h2 className="font-display text-2xl">Chrome extension</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-base-content/80">
-            {chromeWebStoreUrl
-              ? 'Install the Chrome extension to open the same converter from the toolbar. Files still stay on your device.'
-              : 'A Chrome extension build is published with each GitHub Release. The Chrome Web Store listing will replace this link when it is ready.'}
-          </p>
-          <a className="btn btn-outline mt-4" href={chromeExtensionHref()} target="_blank" rel="noreferrer noopener">
-            {chromeExtensionLinkLabel()}
-          </a>
-        </section>
-      )}
     </div>
   )
 }
