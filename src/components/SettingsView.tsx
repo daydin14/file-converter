@@ -15,6 +15,7 @@ import {
 } from '../lib/theme/presets'
 import { exportTheme, parseImportedTheme, type CustomTheme } from '../lib/theme/themeStore'
 import { downloadBlob } from '../lib/download'
+import { appShortcuts, isMacPlatform, shortcutKeys } from '../lib/shortcuts'
 
 const colorLabels: Record<ThemeColorKey, string> = {
   base100: 'Background',
@@ -251,6 +252,37 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
               </div>
             </div>
           ) : null}
+        </div>
+      </section>
+
+      <section className="card border border-base-300 bg-base-100 shadow-sm">
+        <div className="card-body gap-3 p-4">
+          <h2 className="card-title font-display text-xl">Keyboard shortcuts</h2>
+          <ul className="flex flex-col gap-3">
+            {appShortcuts.map((shortcut) => {
+              const mac = isMacPlatform(navigator.platform)
+              const extensionBuild = import.meta.env.VITE_EXTENSION === 'true'
+              return (
+                <li key={shortcut.id} className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                  <div>
+                    <p className="text-sm">{shortcut.action}</p>
+                    {shortcut.extensionOnly && !extensionBuild ? (
+                      <p className="text-xs text-base-content/70">Extension only</p>
+                    ) : null}
+                    {shortcut.note ? <p className="text-xs text-base-content/70">{shortcut.note}</p> : null}
+                  </div>
+                  <span className="flex flex-wrap items-center gap-1">
+                    {shortcutKeys(shortcut, mac).map((key, index) => (
+                      <span key={`${shortcut.id}-${key}`} className="flex items-center gap-1">
+                        {index > 0 && shortcut.id !== 'compare-images' ? <span aria-hidden="true">+</span> : null}
+                        <kbd className="kbd kbd-sm">{key}</kbd>
+                      </span>
+                    ))}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
         </div>
       </section>
 

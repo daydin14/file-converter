@@ -3,6 +3,7 @@ import { FiExternalLink, FiMoon, FiSettings, FiSun } from 'react-icons/fi'
 import { SettingsView } from '../components/SettingsView'
 import { UniversalDrop } from '../components/UniversalDrop'
 import { useTheme } from '../hooks/useTheme'
+import { shortcutById, shortcutKeys } from '../lib/shortcuts'
 import type { PdfMode } from '../pages/PdfPage'
 import { DataTool } from './DataTool'
 import { ImageTool } from './ImageTool'
@@ -97,7 +98,7 @@ export function PanelApp() {
 
       <footer className="border-t border-base-300 bg-base-100 px-3 py-2">
         <p className="mb-2 text-xs leading-5 text-base-content/70">
-          Shortcut: Alt+Shift+F opens this panel. Change it at chrome://extensions/shortcuts.
+          Shortcut: {shortcutKeys(shortcutById('open-side-panel'), false).join('+')} opens this panel. Change it at chrome://extensions/shortcuts.
         </p>
         <button type="button" className="btn btn-ghost btn-sm w-full" onClick={openFullApp}>
           Open full app
