@@ -86,6 +86,18 @@ Reload the extension on `chrome://extensions` after each rebuild.
 
 Bump the version in `package.json` and merge that change to `master` to release the extension. [`.github/workflows/extension-release.yml`](.github/workflows/extension-release.yml) reads that version on every push to `master`. If the tag `v<version>` does not exist yet, it builds the extension, creates the tag, and publishes a GitHub Release with `file-converter-extension-<version>.zip` attached. If the tag already exists, the workflow exits without doing anything. The same workflow can be started by hand from the Actions tab on `master`. The built manifest version is copied from `package.json`.
 
+### Chrome Web Store API setup
+
+This is a one-time setup. After it is done, bumping the version and merging to `master` both publishes the GitHub Release and submits that zip to the Chrome Web Store for review.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create or select a project and enable the **Chrome Web Store API**.
+2. Create a service account. It does not need extra Google Cloud roles.
+3. Create a JSON key for that service account and download it.
+4. In the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole), open **Account** and add the service account email under the service account setting.
+5. In the GitHub repository, add the JSON key as the Actions secret `CWS_SERVICE_ACCOUNT_KEY`. The item ID and publisher ID are already stored as the Actions variables `CWS_EXTENSION_ID` and `CWS_PUBLISHER_ID`.
+
+Until that secret exists, the release workflow still publishes the GitHub Release and skips the store upload with a notice. If the store rejects an upload because a submission is already pending review, the workflow reports that and leaves the GitHub Release in place.
+
 After the Web Store listing exists, set `chromeWebStoreUrl` in [`src/config/extension.ts`](src/config/extension.ts) so the website button points at the listing instead of the releases page.
 
 ## GitHub Pages

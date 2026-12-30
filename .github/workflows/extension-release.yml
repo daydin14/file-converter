@@ -69,3 +69,30 @@ jobs:
           git tag "$tag" "$GITHUB_SHA"
           git push origin "refs/tags/${tag}"
           gh release create "$tag" "$zip" --title "$tag" --generate-notes --verify-tag
+      - name: Check Chrome Web Store credentials
+        id: store
+        if: steps.existing.outputs.skip != 'true'
+        env:
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+        run: |
+          if [ -z "$CWS_SERVICE_ACCOUNT_KEY" ]; then
+            echo "::notice::Chrome Web Store upload skipped because the CWS_SERVICE_ACCOUNT_KEY secret is not set."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$CWS_EXTENSION_ID" ] || [ -z "$CWS_PUBLISHER_ID" ]; then
+            echo "::notice::Chrome Web Store upload skipped because CWS_EXTENSION_ID or CWS_PUBLISHER_ID is not set."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+      - name: Upload and submit to the Chrome Web Store
+        if: steps.existing.outputs.skip != 'true' && steps.store.outputs.publish == 'true'
+        env:
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_ZIP: file-converter-extension-${{ steps.version.outputs.version }}.zip
+        run: node scripts/publish-chrome-web-store.mjs
