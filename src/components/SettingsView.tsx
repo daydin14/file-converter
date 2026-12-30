@@ -13,7 +13,7 @@ import {
   type ThemeColorKey,
   type ThemeColors,
 } from '../lib/theme/presets'
-import { exportTheme, parseImportedTheme, type CustomTheme } from '../lib/theme/themeStore'
+import { exportTheme, parseImportedTheme, themeSchemeOf, type CustomTheme } from '../lib/theme/themeStore'
 import { downloadBlob } from '../lib/download'
 import { appShortcuts, isMacPlatform, shortcutKeys } from '../lib/shortcuts'
 
@@ -185,6 +185,23 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
             colors={presetById('light')!.colors}
             onSelect={() => appearance.setThemeId(systemThemeId)}
           />
+
+          <div className={`grid gap-2 ${compact ? '' : 'sm:grid-cols-2'}`}>
+            <ThemePairSelect
+              id="light-mode-theme"
+              label="Light mode theme"
+              value={appearance.settings.lightThemeId}
+              options={themeChoices('light', appearance.settings.customThemes)}
+              onChange={(themeId) => appearance.setPreferredTheme('light', themeId)}
+            />
+            <ThemePairSelect
+              id="dark-mode-theme"
+              label="Dark mode theme"
+              value={appearance.settings.darkThemeId}
+              options={themeChoices('dark', appearance.settings.customThemes)}
+              onChange={(themeId) => appearance.setPreferredTheme('dark', themeId)}
+            />
+          </div>
 
           <ThemeGroup
             title="Light"
@@ -467,6 +484,42 @@ function ThemeGroup({
         ))}
       </div>
     </div>
+  )
+}
+
+function themeChoices(scheme: 'light' | 'dark', customThemes: CustomTheme[]) {
+  return [
+    ...presetsFor(scheme).map((preset) => ({ id: preset.id, name: preset.name })),
+    ...customThemes
+      .filter((theme) => themeSchemeOf(theme.id, customThemes) === scheme)
+      .map((theme) => ({ id: theme.id, name: theme.name })),
+  ]
+}
+
+function ThemePairSelect({
+  id,
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  id: string
+  label: string
+  value: string
+  options: { id: string; name: string }[]
+  onChange: (themeId: string) => void
+}) {
+  return (
+    <label className="flex flex-col gap-1" htmlFor={id}>
+      <span className="text-sm">{label}</span>
+      <select id={id} className="select select-sm w-full" value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.name}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }
 

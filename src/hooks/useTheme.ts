@@ -6,7 +6,7 @@ export function useTheme() {
 
   return {
     theme: dark ? 'ink' : 'paper',
-    toggle: () => setThemeId(dark ? 'light' : 'dark'),
+    toggle: () => setThemeId(dark ? settings.lightThemeId : settings.darkThemeId),
     themeId: settings.themeId,
   }
 }

@@ -1,4 +1,4 @@
-import { normalizeHex } from './contrast'
+import { normalizeHex, relativeLuminance } from './contrast'
 import { presetById, systemThemeId, themeColorKeys, type ThemeColors } from './presets'
 
 export interface CustomTheme {
@@ -9,6 +9,8 @@ export interface CustomTheme {
 
 export interface AppearanceSettings {
   themeId: string
+  lightThemeId: string
+  darkThemeId: string
   autoDownload: boolean
   customThemes: CustomTheme[]
 }
@@ -18,8 +20,27 @@ export const legacyThemeKey = 'file-converter-theme'
 
 export const defaultAppearance: AppearanceSettings = {
   themeId: 'light',
+  lightThemeId: 'light',
+  darkThemeId: 'dark',
   autoDownload: false,
   customThemes: [],
+}
+
+export function themeSchemeOf(id: string, customThemes: CustomTheme[]): 'light' | 'dark' | null {
+  const preset = presetById(id)
+  if (preset) return preset.colorScheme
+  const custom = customThemes.find((theme) => theme.id === id)
+  if (!custom) return null
+  return relativeLuminance(custom.colors.base100) < 0.4 ? 'dark' : 'light'
+}
+
+export function preferredThemeId(
+  id: unknown,
+  scheme: 'light' | 'dark',
+  customThemes: CustomTheme[],
+): string {
+  const fallback = scheme === 'dark' ? 'dark' : 'light'
+  return typeof id === 'string' && themeSchemeOf(id, customThemes) === scheme ? id : fallback
 }
 
 export function readAppearance(store: Pick<Storage, 'getItem'> | null = browserStore()): AppearanceSettings {
@@ -28,7 +49,7 @@ export function readAppearance(store: Pick<Storage, 'getItem'> | null = browserS
     const raw = store.getItem(appearanceKey)
     if (raw) return parseAppearance(JSON.parse(raw))
     const legacy = store.getItem(legacyThemeKey)
-    if (legacy === 'ink') return { ...defaultAppearance, themeId: 'dark', customThemes: [] }
+    if (legacy === 'ink') return { ...defaultAppearance, themeId: 'dark', darkThemeId: 'dark', customThemes: [] }
     if (legacy === 'paper') return { ...defaultAppearance, customThemes: [] }
   } catch {
     /* use defaults */
@@ -51,8 +72,14 @@ export function parseAppearance(value: unknown): AppearanceSettings {
     : []
   const themeId = typeof record.themeId === 'string' ? record.themeId : 'light'
   const known = themeId === systemThemeId || Boolean(presetById(themeId)) || customThemes.some((theme) => theme.id === themeId)
+  const activeId = known ? themeId : 'light'
+  const activeScheme = themeSchemeOf(activeId, customThemes)
+  const storedLight = typeof record.lightThemeId === 'string' ? record.lightThemeId : activeScheme === 'light' ? activeId : 'light'
+  const storedDark = typeof record.darkThemeId === 'string' ? record.darkThemeId : activeScheme === 'dark' ? activeId : 'dark'
   return {
-    themeId: known ? themeId : 'light',
+    themeId: activeId,
+    lightThemeId: preferredThemeId(storedLight, 'light', customThemes),
+    darkThemeId: preferredThemeId(storedDark, 'dark', customThemes),
     autoDownload: record.autoDownload === true,
     customThemes,
   }
