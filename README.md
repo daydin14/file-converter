@@ -41,6 +41,7 @@ Open [http://localhost:5173/file-converter/](http://localhost:5173/file-converte
 | `npm run build:extension` | Typecheck and build the Chrome extension into `dist-extension/`, then zip it |
 | `npm run preview` | Serve the production build                                          |
 | `npm run lint`    | Run ESLint                                                          |
+| `npm run check:case` | Fail if two paths under `src` differ only by letter case         |
 | `npm test`        | Run Vitest unit tests for the conversion helpers                    |
 
 ## Chrome extension
@@ -49,7 +50,9 @@ The extension reuses the same conversion code as the website. The website build 
 
 Clicking the toolbar icon opens a compact converter in Chrome’s side panel. The side panel stays open while you choose files, drag files in, convert, and download. A toolbar popup closes when it loses focus, which is a poor fit for the file chooser and for downloads. The full app is still available from **Open full app**, for the wider layout and the same tools.
 
-The only added permission is `sidePanel`, which Chrome requires before the toolbar icon can open the panel. Downloads use the browser’s normal file download, so the `downloads` permission is not requested. Chrome 114 or newer is required.
+The extension asks for `sidePanel`, so the toolbar icon can open the panel, and `storage`, so a chosen toolbar icon can be saved. `storage` does not add an install warning. Downloads use the browser’s normal file download, so the `downloads` permission is not requested. Chrome 114 or newer is required.
+
+Side panel Settings includes **Toolbar icon**: Default, Light, or Dark. That choice changes the toolbar icon only. The Chrome Web Store listing and `chrome://extensions` keep the default icon.
 
 ### Load it unpacked
 
@@ -81,7 +84,7 @@ Reload the extension on `chrome://extensions` after each rebuild.
    - Icon: `extension/icons/icon-128.png` (128×128).
    - Screenshots: 1280×800. Side panel examples are [`docs/extension/panel-images-1280x800.png`](docs/extension/panel-images-1280x800.png) and [`docs/extension/panel-data-1280x800.png`](docs/extension/panel-data-1280x800.png).
    - Category: Productivity, or Tools.
-5. Privacy practices: the extension does not collect or transmit user data. Conversions run locally in the browser. It does not use analytics, and it does not request host permissions. The only permission is `sidePanel`, so the toolbar icon can open the converter beside the page. Say that plainly on the privacy form, and link a privacy policy if the dashboard asks for one. The website’s Google Tag Manager snippet is not part of the extension.
+5. Privacy practices: the extension does not collect or transmit user data. Conversions run locally in the browser. It does not use analytics, and it does not request host permissions. The permissions are `sidePanel`, so the toolbar icon can open the converter beside the page, and `storage`, so the toolbar icon choice stays on the device. `storage` does not add an install warning. Say that plainly on the privacy form, and link a privacy policy if the dashboard asks for one. The website’s Google Tag Manager snippet is not part of the extension.
 6. Submit for review.
 
 Bump the version in `package.json` and merge that change to `master` to release the extension. [`.github/workflows/extension-release.yml`](.github/workflows/extension-release.yml) reads that version on every push to `master`. If the tag `v<version>` does not exist yet, it builds the extension, creates the tag, and publishes a GitHub Release with `file-converter-extension-<version>.zip` attached. If the tag already exists, the workflow exits without doing anything. The same workflow can be started by hand from the Actions tab on `master`. The built manifest version is copied from `package.json`.
