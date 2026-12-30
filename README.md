@@ -41,6 +41,7 @@ Open [http://localhost:5173/file-converter/](http://localhost:5173/file-converte
 | `npm run build:extension` | Typecheck and build the Chrome extension into `dist-extension/`, then zip it |
 | `npm run preview` | Serve the production build                                          |
 | `npm run lint`    | Run ESLint                                                          |
+| `npm run check:case` | Fail if two paths under `src` differ only by letter case         |
 | `npm test`        | Run Vitest unit tests for the conversion helpers                    |
 
 ## Chrome extension
