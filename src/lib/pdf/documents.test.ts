@@ -15,13 +15,19 @@ describe('pdf documents', () => {
     const second = await imagesToPdf([{ bytes: png, kind: 'png' }], 'letter')
     expect((await PDFDocument.load(first)).getPageCount()).toBe(1)
 
-    const merged = await mergePdfs([first, second])
+    const mergeProgress: string[] = []
+    const merged = await mergePdfs([first, second], (done, total) => mergeProgress.push(`${done}/${total}`))
     expect((await PDFDocument.load(merged)).getPageCount()).toBe(2)
+    expect(mergeProgress).toEqual(['1/2', '2/2'])
 
-    const extracted = await extractPdfPages(merged, [2])
+    const extractProgress: string[] = []
+    const extracted = await extractPdfPages(merged, [2], (done, total) => extractProgress.push(`${done}/${total}`))
     expect((await PDFDocument.load(extracted)).getPageCount()).toBe(1)
+    expect(extractProgress).toEqual(['1/1'])
 
-    const parts = await splitPdfPages(merged, [1, 2])
+    const splitProgress: string[] = []
+    const parts = await splitPdfPages(merged, [1, 2], (done, total) => splitProgress.push(`${done}/${total}`))
+    expect(splitProgress).toEqual(['1/2', '2/2'])
     expect(parts).toHaveLength(2)
     expect((await PDFDocument.load(parts[0] ?? new Uint8Array())).getPageCount()).toBe(1)
   })

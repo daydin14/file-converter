@@ -42,16 +42,21 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number):
   })
 }
 
-export async function renderPdfThumbnails(bytes: Uint8Array, pageCount: number): Promise<RenderedPage[]> {
+export async function renderPdfThumbnails(
+  bytes: Uint8Array,
+  pageCount: number,
+  onProgress?: (done: number, total: number) => void,
+): Promise<RenderedPage[]> {
   const count = Math.min(pageCount, LIMITS.maxPdfPages)
   const pages = Array.from({ length: count }, (_, index) => index + 1)
-  return renderPdfPages(bytes, pages, { format: 'jpeg', scale: 0.25, quality: 0.7 })
+  return renderPdfPages(bytes, pages, { format: 'jpeg', scale: 0.25, quality: 0.7 }, onProgress)
 }
 
 export async function renderPdfPages(
   bytes: Uint8Array,
   pages: number[],
   options: { format: 'png' | 'jpeg'; scale: number; quality: number },
+  onProgress?: (done: number, total: number) => void,
 ): Promise<RenderedPage[]> {
   const pdfjs = await loadPdfjs()
   const data = new Uint8Array(bytes.byteLength)
@@ -84,6 +89,7 @@ export async function renderPdfPages(
         options.quality,
       )
       rendered.push({ pageNumber, blob })
+      onProgress?.(rendered.length, pages.length)
       page.cleanup()
     }
   } finally {

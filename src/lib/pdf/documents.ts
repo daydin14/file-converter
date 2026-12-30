@@ -75,12 +75,15 @@ export async function imagesToPdf(
   return document.save()
 }
 
-export async function mergePdfs(buffers: Uint8Array[]): Promise<Uint8Array> {
+export async function mergePdfs(
+  buffers: Uint8Array[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<Uint8Array> {
   if (buffers.length < 2) throw new ConversionError('Add at least two PDFs to merge.')
   const { PDFDocument } = await pdfLib()
   const output = await PDFDocument.create()
+  const sources = []
   let total = 0
-
   for (const buffer of buffers) {
     const source = await loadPdf(buffer)
     const indices = source.getPageIndices()
@@ -90,14 +93,25 @@ export async function mergePdfs(buffers: Uint8Array[]): Promise<Uint8Array> {
         `Those PDFs have more than ${LIMITS.maxPdfPages} pages combined. Merge a smaller batch.`,
       )
     }
+    sources.push({ source, indices })
+  }
+
+  for (const { source, indices } of sources) {
     const copied = await output.copyPages(source, indices)
-    for (const page of copied) output.addPage(page)
+    for (const page of copied) {
+      output.addPage(page)
+      onProgress?.(output.getPageCount(), total)
+    }
   }
 
   return output.save()
 }
 
-export async function extractPdfPages(buffer: Uint8Array, pages: number[]): Promise<Uint8Array> {
+export async function extractPdfPages(
+  buffer: Uint8Array,
+  pages: number[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<Uint8Array> {
   const { PDFDocument } = await pdfLib()
   const source = await loadPdf(buffer)
   const output = await PDFDocument.create()
@@ -105,7 +119,10 @@ export async function extractPdfPages(buffer: Uint8Array, pages: number[]): Prom
     source,
     pages.map((page) => page - 1),
   )
-  for (const page of copied) output.addPage(page)
+  for (const [index, page] of copied.entries()) {
+    output.addPage(page)
+    onProgress?.(index + 1, pages.length)
+  }
   return output.save()
 }
 
@@ -120,7 +137,11 @@ export function normalizeRotation(value: number): 0 | 90 | 180 | 270 {
   return 0
 }
 
-export async function exportEditedPdf(buffer: Uint8Array, pages: PdfPageEdit[]): Promise<Uint8Array> {
+export async function exportEditedPdf(
+  buffer: Uint8Array,
+  pages: PdfPageEdit[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<Uint8Array> {
   if (pages.length === 0) throw new ConversionError('Keep at least one page.')
   const { PDFDocument, degrees } = await pdfLib()
   const source = await loadPdf(buffer)
@@ -136,12 +157,17 @@ export async function exportEditedPdf(buffer: Uint8Array, pages: PdfPageEdit[]):
     const current = copied.getRotation().angle
     copied.setRotation(degrees(normalizeRotation(current + edit.rotation)))
     output.addPage(copied)
+    onProgress?.(output.getPageCount(), pages.length)
   }
 
   return output.save()
 }
 
-export async function splitPdfPages(buffer: Uint8Array, pages: number[]): Promise<Uint8Array[]> {
+export async function splitPdfPages(
+  buffer: Uint8Array,
+  pages: number[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<Uint8Array[]> {
   const { PDFDocument } = await pdfLib()
   const source = await loadPdf(buffer)
   const outputs: Uint8Array[] = []
@@ -151,6 +177,7 @@ export async function splitPdfPages(buffer: Uint8Array, pages: number[]): Promis
     if (!page) throw new ConversionError(`Page ${pageNumber} could not be copied.`)
     output.addPage(page)
     outputs.push(await output.save())
+    onProgress?.(outputs.length, pages.length)
   }
   return outputs
 }

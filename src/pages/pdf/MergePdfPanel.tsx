@@ -42,18 +42,21 @@ export function MergePdfPanel({ compact = false, initialFiles = noFiles }: { com
     setResult(null)
     const snapshot = queue.items.filter((item) => item.status !== 'error')
     try {
-      for (const item of snapshot) queue.update(item.id, { status: 'working', message: null })
+      for (const item of snapshot) queue.update(item.id, { status: 'working', message: null, progress: null })
       const buffers = await Promise.all(snapshot.map(async (item) => new Uint8Array(await item.file.arrayBuffer())))
-      const bytes = await mergePdfs(buffers)
+      const bytes = await mergePdfs(buffers, (done, total) => {
+        const label = `Page ${done} of ${total}`
+        for (const item of snapshot) queue.update(item.id, { progress: { value: done, max: total, label } })
+      })
       if (runId.current !== currentRun) return
-      for (const item of snapshot) queue.update(item.id, { status: 'done', message: 'Included in the merged PDF.' })
+      for (const item of snapshot) queue.update(item.id, { status: 'done', progress: null, message: 'Included in the merged PDF.' })
       const blob = toBlob(bytes, 'application/pdf')
       setResult({ blob, filename: 'merged.pdf' })
       if (shouldAutoDownload()) downloadBlob(blob, 'merged.pdf')
       queue.setNotice(null)
     } catch (error) {
       if (runId.current !== currentRun) return
-      for (const item of snapshot) queue.update(item.id, { status: 'ready', message: null })
+      for (const item of snapshot) queue.update(item.id, { status: 'ready', progress: null, message: null })
       queue.setNotice(errorMessage(error, 'These PDFs could not be merged.'))
     }
   }, [queue])

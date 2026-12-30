@@ -49,7 +49,7 @@ export function PdfToImagesPanel({ compact = false, initialFiles = noFiles }: { 
     const outputs: { filename: string; blob: Blob }[] = []
     for (const item of queue.items) {
       if (runId.current !== currentRun) return
-      queue.update(item.id, { status: 'working', message: null, output: null })
+      queue.update(item.id, { status: 'working', message: null, output: null, progress: null })
       try {
         const bytes = new Uint8Array(await item.file.arrayBuffer())
         const count = await getPdfPageCount(bytes)
@@ -60,17 +60,27 @@ export function PdfToImagesPanel({ compact = false, initialFiles = noFiles }: { 
                 throw new ConversionError(`${item.name} has ${count} pages. Enter a range such as 1-${LIMITS.maxPdfPages}.`)
               })()
             : Array.from({ length: count }, (_, index) => index + 1)
-        const rendered = await renderPdfPages(bytes, pages, {
-          format: settings.format,
-          scale: settings.scale,
-          quality: clampQuality(settings.quality),
-        })
+        const rendered = await renderPdfPages(
+          bytes,
+          pages,
+          {
+            format: settings.format,
+            scale: settings.scale,
+            quality: clampQuality(settings.quality),
+          },
+          (done, total) => {
+            queue.update(item.id, {
+              progress: { value: done, max: total, label: `Page ${done} of ${total}` },
+            })
+          },
+        )
         if (runId.current !== currentRun) return
         const extension = settings.format === 'jpeg' ? 'jpg' : 'png'
         const stem = replaceExtension(item.name, extension).replace(new RegExp(`\\.${extension}$`, 'i'), '')
         if (rendered.length === 1 && rendered[0]) {
           queue.update(item.id, {
             status: 'done',
+            progress: null,
             detail: `Page ${rendered[0].pageNumber}`,
             output: {
               blob: rendered[0].blob,
@@ -91,13 +101,14 @@ export function PdfToImagesPanel({ compact = false, initialFiles = noFiles }: { 
         )
         queue.update(item.id, {
           status: 'done',
+          progress: null,
           detail: `${rendered.length} images in a ZIP`,
           output: { blob: toBlob(zipped, 'application/zip'), filename: `${stem}-pages.zip`, previewUrl: null },
         })
         outputs.push({ filename: `${stem}-pages.zip`, blob: toBlob(zipped, 'application/zip') })
       } catch (error) {
         if (runId.current !== currentRun) return
-        queue.update(item.id, { status: 'error', message: errorMessage(error, 'These pages could not be saved as images.') })
+        queue.update(item.id, { status: 'error', progress: null, message: errorMessage(error, 'These pages could not be saved as images.') })
       }
     }
     if (runId.current === currentRun && shouldAutoDownload() && outputs.length > 0) {

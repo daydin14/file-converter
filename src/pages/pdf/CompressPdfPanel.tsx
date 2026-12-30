@@ -3,7 +3,8 @@ import { DropZone } from '../../components/DropZone'
 import { Field } from '../../components/Field'
 import { Notice } from '../../components/Notice'
 import { ResetDefaults, ToolActions } from '../../components/ToolActions'
-import { useFileQueue } from '../../hooks/useFileQueue'
+import { WorkProgress, WorkingBadge } from '../../components/WorkProgress'
+import { useFileQueue, type QueueItem } from '../../hooks/useFileQueue'
 import { usePasteFiles } from '../../hooks/usePasteFiles'
 import { usePersistedSettings } from '../../hooks/usePersistedSettings'
 import { errorMessage } from '../../lib/errors'
@@ -38,13 +39,16 @@ export function CompressPdfPanel({ compact = false, initialFiles = noFiles }: { 
     if (queue.items.length === 0) return
     setBusy(true)
     for (const item of queue.items) {
-      queue.update(item.id, { status: 'working', message: null, output: null })
+      queue.update(item.id, { status: 'working', message: null, output: null, progress: null })
       try {
         const bytes = new Uint8Array(await item.file.arrayBuffer())
-        const output = await compressPdf(bytes, { quality: clampQuality(settings.quality), dpi: settings.dpi })
+        const output = await compressPdf(bytes, { quality: clampQuality(settings.quality), dpi: settings.dpi }, (done, total) => {
+          queue.update(item.id, { progress: { value: done, max: total, label: `Page ${done} of ${total}` } })
+        })
         const blob = compressedPdfBlob(output)
         queue.update(item.id, {
           status: 'done',
+          progress: null,
           message: null,
           detail: `${formatBytes(item.size)} → ${formatBytes(blob.size)}. ${sizeChangeText(item.size, blob.size)}`,
           output: {
@@ -54,7 +58,7 @@ export function CompressPdfPanel({ compact = false, initialFiles = noFiles }: { 
           },
         })
       } catch (error) {
-        queue.update(item.id, { status: 'error', message: errorMessage(error, 'This PDF could not be compressed.') })
+        queue.update(item.id, { status: 'error', progress: null, message: errorMessage(error, 'This PDF could not be compressed.') })
       }
     }
     setBusy(false)
@@ -116,15 +120,31 @@ export function CompressPdfPanel({ compact = false, initialFiles = noFiles }: { 
       <button type="button" className="btn btn-primary self-start" disabled={queue.items.length === 0 || busy} onClick={() => void compressAll()}>
         Compress PDF
       </button>
+      {busy ? <CompressProgress items={queue.items} /> : null}
       <ul className="flex flex-col gap-2" aria-label="Compressed files">
         {queue.items.map((item) => (
           <li key={item.id} className="rounded-box border border-base-300 bg-base-100 p-3 text-sm">
-            <p className="font-medium">{item.name}</p>
-            <p className="text-base-content/70">{item.detail ?? formatBytes(item.size)}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-medium">{item.name}</p>
+              {item.status === 'working' ? <WorkingBadge /> : null}
+            </div>
+            <p className="text-base-content/70">{item.progress?.label ?? item.detail ?? formatBytes(item.size)}</p>
             {item.message ? <p>{item.message}</p> : null}
           </li>
         ))}
       </ul>
     </div>
   )
+}
+
+function CompressProgress({ items }: { items: QueueItem[] }) {
+  const active = items.find((item) => item.progress)
+  if (active?.progress) {
+    return <WorkProgress label={active.progress.label} value={active.progress.value} max={active.progress.max} />
+  }
+  if (items.length > 1) {
+    const finished = items.filter((item) => item.status === 'done' || item.status === 'error').length
+    return <WorkProgress label={`${finished} of ${items.length} files`} value={finished} max={items.length} />
+  }
+  return <WorkProgress label="Compressing" />
 }

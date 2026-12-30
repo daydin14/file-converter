@@ -12,6 +12,7 @@ export function dpiToScale(dpi: number): number {
 export async function compressPdf(
   bytes: Uint8Array,
   options: { quality: number; dpi: number },
+  onProgress?: (done: number, total: number) => void,
 ): Promise<Uint8Array> {
   const count = await getPdfPageCount(bytes)
   if (count > LIMITS.maxPdfPages) {
@@ -22,7 +23,7 @@ export async function compressPdf(
     format: 'jpeg',
     scale: dpiToScale(options.dpi),
     quality: options.quality,
-  })
+  }, onProgress)
   const images = []
   for (const page of rendered) {
     images.push({ bytes: new Uint8Array(await page.blob.arrayBuffer()), kind: 'jpg' as const })

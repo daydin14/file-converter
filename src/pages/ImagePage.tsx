@@ -114,7 +114,7 @@ export function ImagePage({ compact = false, initialFiles = noFiles }: { compact
     const outputs: { filename: string; blob: Blob }[] = []
     for (const item of snapshot) {
       if (runId.current !== currentRun) return
-      queue.update(item.id, { status: 'working', message: null, output: null })
+      queue.update(item.id, { status: 'working', message: null, output: null, progress: null })
       try {
         const result = await convertImageFile(item.file, {
           format: settings.format,

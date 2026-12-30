@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { WorkProgress } from '../../components/WorkProgress'
 import { DropZone } from '../../components/DropZone'
 import { Field } from '../../components/Field'
 import { FileQueue } from '../../components/FileQueue'
@@ -27,7 +28,8 @@ export function ImagesToPdfPanel({ compact = false }: { compact?: boolean }) {
   const runId = useRef(0)
   const { settings, update, reset } = usePersistedSettings('pdf-images', defaults)
   const [result, setResult] = useState<{ blob: Blob; filename: string } | null>(null)
-  const busy = queue.items.some((item) => item.status === 'working')
+  const [assembling, setAssembling] = useState(false)
+  const busy = assembling || queue.items.some((item) => item.status === 'working')
 
   const addFiles = useCallback((files: File[] | FileList) => queue.addFiles(files, rejectImage), [queue])
   usePasteFiles(addFiles)
@@ -37,9 +39,15 @@ export function ImagesToPdfPanel({ compact = false }: { compact?: boolean }) {
     const currentRun = ++runId.current
     setResult(null)
     const prepared: { bytes: Uint8Array; kind: 'png' | 'jpg' }[] = []
-    for (const item of queue.items) {
+    const total = queue.items.length
+    for (const [index, item] of queue.items.entries()) {
       if (runId.current !== currentRun) return
-      queue.update(item.id, { status: 'working', message: null, output: null })
+      queue.update(item.id, {
+        status: 'working',
+        message: null,
+        output: null,
+        progress: total === 1 ? null : { value: index, max: total, label: `Image ${index + 1} of ${total}` },
+      })
       try {
         const { blob } = await convertImageFile(item.file, {
           format: settings.encoding === 'jpg' ? 'jpeg' : 'png',
@@ -49,9 +57,13 @@ export function ImagesToPdfPanel({ compact = false }: { compact?: boolean }) {
           allowUpscale: false,
         })
         prepared.push({ bytes: new Uint8Array(await blob.arrayBuffer()), kind: settings.encoding })
-        queue.update(item.id, { status: 'done', message: 'Added to the PDF.' })
+        queue.update(item.id, {
+          status: 'done',
+          progress: null,
+          message: 'Added to the PDF.',
+        })
       } catch (error) {
-        queue.update(item.id, { status: 'error', message: errorMessage(error, 'This image could not be added.') })
+        queue.update(item.id, { status: 'error', progress: null, message: errorMessage(error, 'This image could not be added.') })
       }
     }
     if (runId.current !== currentRun) return
@@ -59,6 +71,7 @@ export function ImagesToPdfPanel({ compact = false }: { compact?: boolean }) {
       queue.setNotice('None of the images could be added to a PDF.')
       return
     }
+    setAssembling(true)
     try {
       const bytes = await imagesToPdf(prepared, settings.pageSize)
       if (runId.current !== currentRun) return
@@ -68,6 +81,8 @@ export function ImagesToPdfPanel({ compact = false }: { compact?: boolean }) {
       queue.setNotice(prepared.length < queue.items.length ? 'Some images were skipped. The PDF contains the ones that could be read.' : null)
     } catch (error) {
       queue.setNotice(errorMessage(error, 'The PDF could not be created.'))
+    } finally {
+      if (runId.current === currentRun) setAssembling(false)
     }
   }, [queue, settings])
 
@@ -124,6 +139,7 @@ export function ImagesToPdfPanel({ compact = false }: { compact?: boolean }) {
           setResult(null)
         }}
       />
+      {assembling ? <WorkProgress label="Building the PDF" /> : null}
       {result ? <p className="text-sm text-success">Ready: {result.filename}</p> : null}
       <FileQueue compact={compact} items={queue.items} onRemove={queue.remove} onMove={queue.move} />
     </div>
