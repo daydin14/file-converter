@@ -319,7 +319,7 @@ export function ImagePage({ compact = false, initialFiles = noFiles }: { compact
         compact={compact}
         accept={imageAccept}
         title="Drop images here, or browse"
-        hint={`Up to ${LIMITS.image.maxFiles} files, ${formatBytes(LIMITS.image.maxFileBytes)} each. PNG, JPG, WebP, GIF, AVIF, HEIC, BMP, and ICO. GIF files are imported as a single still frame.`}
+        hint={`Up to ${LIMITS.image.maxFiles} files, ${formatBytes(LIMITS.image.maxFileBytes)} each. PNG, JPG, WebP, GIF, AVIF, HEIC, HEIF, BMP, and ICO. HEIC and HEIF are input only. GIF files are imported as a single still frame.`}
         onFiles={addFiles}
       />
       <Notice message={queue.notice} />
