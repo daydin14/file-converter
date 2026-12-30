@@ -8,6 +8,7 @@ import { ResetDefaults, ToolActions } from '../../components/ToolActions'
 import { useAutoConvert } from '../../hooks/useAutoConvert'
 import { useFileQueue } from '../../hooks/useFileQueue'
 import { usePasteFiles } from '../../hooks/usePasteFiles'
+import { usePanelQueueAdd } from '../../extension/usePanelTool'
 import { usePersistedSettings } from '../../hooks/usePersistedSettings'
 import { toBlob } from '../../lib/bytes'
 import { shouldAutoDownload } from '../../lib/autoDownload'
@@ -31,7 +32,8 @@ export function ImagesToPdfPanel({ compact = false }: { compact?: boolean }) {
   const busy = assembling || queue.items.some((item) => item.status === 'working')
 
   const addFiles = useCallback((files: File[] | FileList) => queue.addFiles(files, rejectImage), [queue])
-  usePasteFiles(addFiles)
+  const panelAdd = usePanelQueueAdd(addFiles, 'pdf', 'images', compact)
+  usePasteFiles(addFiles, !panelAdd)
 
   const convert = useCallback(async () => {
     if (queue.items.length === 0) return
@@ -142,7 +144,7 @@ export function ImagesToPdfPanel({ compact = false }: { compact?: boolean }) {
       />
       {assembling ? <WorkProgress label="Building the PDF" /> : null}
       {result ? <p className="text-sm text-success">Ready: {result.filename}</p> : null}
-      <FileQueue compact={compact} items={queue.items} onRemove={queue.remove} onMove={queue.move} />
+      <FileQueue compact={compact} panelAdd={panelAdd} items={queue.items} onRemove={queue.remove} onMove={queue.move} />
     </div>
   )
 }

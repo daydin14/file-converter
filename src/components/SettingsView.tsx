@@ -164,7 +164,7 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
   }, [draft])
 
   return (
-    <div className={`flex flex-col ${compact ? 'gap-3' : 'gap-5'}`}>
+    <div className={`flex min-w-0 flex-col ${compact ? 'gap-3' : 'gap-5'}`}>
       <div>
         <div className="breadcrumbs text-sm">
           <ul>
@@ -177,8 +177,8 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
         <p className="mt-1 text-sm text-base-content/75">Themes and converter preferences stay on this device.</p>
       </div>
 
-      <section className="card border border-base-300 bg-base-100 shadow-sm">
-        <div className="card-body gap-3 p-4">
+      <section className="card min-w-0 border border-base-300 bg-base-100 shadow-sm">
+        <div className="card-body min-w-0 gap-3 p-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="card-title font-display text-xl">Theme</h2>
             <button
@@ -292,8 +292,8 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
         </div>
       </section>
 
-      <section className="card border border-base-300 bg-base-100 shadow-sm">
-        <div className="card-body gap-3 p-4">
+      <section className="card min-w-0 border border-base-300 bg-base-100 shadow-sm">
+        <div className="card-body min-w-0 gap-3 p-4">
           <h2 className="card-title font-display text-xl">Keyboard shortcuts</h2>
           <ul className="flex flex-col gap-3">
             {appShortcuts.map((shortcut) => {
@@ -306,7 +306,7 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
                     {shortcut.extensionOnly && !extensionBuild ? (
                       <p className="text-xs text-base-content/70">Extension only</p>
                     ) : null}
-                    {shortcut.note ? <p className="text-xs text-base-content/70">{shortcut.note}</p> : null}
+                    {shortcut.note ? <p className="break-words text-xs text-base-content/70">{shortcut.note}</p> : null}
                   </div>
                   <span className="flex flex-wrap items-center gap-1">
                     {shortcutKeys(shortcut, mac).map((key, index) => (
@@ -323,25 +323,25 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
         </div>
       </section>
 
-      <section className="card border border-base-300 bg-base-100 shadow-sm">
-        <div className="card-body gap-3 p-4">
+      <section className="card min-w-0 border border-base-300 bg-base-100 shadow-sm">
+        <div className="card-body min-w-0 gap-3 p-4">
           <h2 className="card-title font-display text-xl">Preferences</h2>
-          <label className="label cursor-pointer justify-start gap-3">
+          <label className="label cursor-pointer items-start justify-start gap-3 whitespace-normal">
             <input
-              className="toggle toggle-primary"
+              className="toggle toggle-primary mt-0.5 shrink-0"
               type="checkbox"
               checked={appearance.settings.autoDownload}
               onChange={(event) => appearance.setAutoDownload(event.target.checked)}
             />
-            <span className="label-text">Download files automatically after conversion</span>
+            <span className="label-text min-w-0 whitespace-normal break-words">Download files automatically after conversion</span>
           </label>
-          <div className="card-actions">
+          <div className="card-actions flex-wrap">
             <button type="button" className="btn btn-outline btn-sm" onClick={() => appearance.resetAppearance()}>
               Reset all settings
             </button>
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost btn-sm whitespace-normal"
               onClick={() => {
                 const keys = Object.keys(localStorage).filter((key) => key.startsWith(toolSettingPrefix))
                 for (const key of keys) localStorage.removeItem(key)
