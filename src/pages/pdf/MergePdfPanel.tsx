@@ -65,13 +65,15 @@ export function MergePdfPanel({ compact = false, initialFiles = noFiles }: { com
 
   return (
     <div className={`flex flex-col ${compact ? 'gap-3' : 'gap-4'}`}>
-      <DropZone
-        compact={compact}
-        accept=".pdf,application/pdf"
-        title="Drop PDFs to merge"
-        hint={`Add at least two. Up to ${LIMITS.pdf.maxFiles} files, ${formatBytes(LIMITS.pdf.maxFileBytes)} each. Order is top to bottom.`}
-        onFiles={addFiles}
-      />
+      {compact ? null : (
+        <DropZone
+          compact={compact}
+          accept=".pdf,application/pdf"
+          title="Drop PDFs to merge"
+          hint={`Add at least two. Up to ${LIMITS.pdf.maxFiles} files, ${formatBytes(LIMITS.pdf.maxFileBytes)} each. Order is top to bottom.`}
+          onFiles={addFiles}
+        />
+      )}
       <Notice message={queue.notice} />
       <ToolActions
         compact={compact}

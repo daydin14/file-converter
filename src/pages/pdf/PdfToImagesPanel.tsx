@@ -168,13 +168,15 @@ export function PdfToImagesPanel({ compact = false, initialFiles = noFiles }: { 
         </Field>
         <ResetDefaults onReset={reset} />
       </div>
-      <DropZone
-        compact={compact}
-        accept=".pdf,application/pdf"
-        title="Drop PDFs to turn into images"
-        hint={`Up to ${LIMITS.pdf.maxFiles} files, ${formatBytes(LIMITS.pdf.maxFileBytes)} each, and ${LIMITS.maxPdfPages} pages at a time.`}
-        onFiles={addFiles}
-      />
+      {compact ? null : (
+        <DropZone
+          compact={compact}
+          accept=".pdf,application/pdf"
+          title="Drop PDFs to turn into images"
+          hint={`Up to ${LIMITS.pdf.maxFiles} files, ${formatBytes(LIMITS.pdf.maxFileBytes)} each, and ${LIMITS.maxPdfPages} pages at a time.`}
+          onFiles={addFiles}
+        />
+      )}
       <Notice message={queue.notice} />
       <ToolActions
         compact={compact}

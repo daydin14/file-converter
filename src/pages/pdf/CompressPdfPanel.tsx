@@ -96,13 +96,15 @@ export function CompressPdfPanel({ compact = false, initialFiles = noFiles }: { 
         </Field>
       </div>
       <ResetDefaults onReset={reset} />
-      <DropZone
-        compact={compact}
-        accept=".pdf,application/pdf"
-        title="Drop PDFs to compress"
-        hint={`Up to ${LIMITS.pdf.maxFiles} files, ${formatBytes(LIMITS.pdf.maxFileBytes)} each.`}
-        onFiles={addFiles}
-      />
+      {compact ? null : (
+        <DropZone
+          compact={compact}
+          accept=".pdf,application/pdf"
+          title="Drop PDFs to compress"
+          hint={`Up to ${LIMITS.pdf.maxFiles} files, ${formatBytes(LIMITS.pdf.maxFileBytes)} each.`}
+          onFiles={addFiles}
+        />
+      )}
       <Notice message={queue.notice} />
       <ToolActions
         compact={compact}

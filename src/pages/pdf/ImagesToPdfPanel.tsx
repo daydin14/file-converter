@@ -16,8 +16,7 @@ import { errorMessage } from '../../lib/errors'
 import { convertImageFile, imageAccept, isAcceptedImageName } from '../../lib/image/convert'
 import { formatBytes, LIMITS } from '../../lib/limits'
 import { imagesToPdf, type PdfPageSize } from '../../lib/pdf/documents'
-
-const defaults = { pageSize: 'a4' as PdfPageSize, encoding: 'png' as 'png' | 'jpg' }
+import { imagesToPdfDefaults } from '../../lib/toolDefaults'
 
 function rejectImage(file: File): string | null {
   return isAcceptedImageName(file.name, file.type) ? null : `${file.name || 'That file'} is not a supported image.`
@@ -26,7 +25,7 @@ function rejectImage(file: File): string | null {
 export function ImagesToPdfPanel({ compact = false }: { compact?: boolean }) {
   const queue = useFileQueue('image')
   const runId = useRef(0)
-  const { settings, update, reset } = usePersistedSettings('pdf-images', defaults)
+  const { settings, update, reset } = usePersistedSettings('pdf-images', imagesToPdfDefaults)
   const [result, setResult] = useState<{ blob: Blob; filename: string } | null>(null)
   const [assembling, setAssembling] = useState(false)
   const busy = assembling || queue.items.some((item) => item.status === 'working')
@@ -120,13 +119,15 @@ export function ImagesToPdfPanel({ compact = false }: { compact?: boolean }) {
         </Field>
         <ResetDefaults onReset={reset} />
       </div>
-      <DropZone
-        compact={compact}
-        accept={imageAccept}
-        title="Drop images to place on pages"
-        hint={`Up to ${LIMITS.image.maxFiles} images, ${formatBytes(LIMITS.image.maxFileBytes)} each. Use the arrows to set page order.`}
-        onFiles={addFiles}
-      />
+      {compact ? null : (
+        <DropZone
+          compact={compact}
+          accept={imageAccept}
+          title="Drop images to place on pages"
+          hint={`Up to ${LIMITS.image.maxFiles} images, ${formatBytes(LIMITS.image.maxFileBytes)} each. Use the arrows to set page order.`}
+          onFiles={addFiles}
+        />
+      )}
       <Notice message={queue.notice} />
       <ToolActions
         compact={compact}

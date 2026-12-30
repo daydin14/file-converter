@@ -17,7 +17,7 @@ function memoryStore(): SettingsStore {
 describe('settings persistence', () => {
   it('restores saved options and falls back to defaults', () => {
     const store = memoryStore()
-    const defaults = { format: 'webp', quality: 0.85 }
+    const defaults = { format: 'jpeg', quality: 0.85 }
     expect(readSettings('images', defaults, store)).toEqual(defaults)
     writeSettings('images', { format: 'png', quality: 0.7 }, store)
     expect(readSettings('images', defaults, store)).toEqual({ format: 'png', quality: 0.7 })

@@ -294,13 +294,15 @@ export function DataPage({ compact = false, initialFiles = noFiles }: { compact?
         ) : null}
         <ResetDefaults onReset={reset} />
       </div>
-      <DropZone
-        compact={compact}
-        accept={dataAccept}
-        title="Drop data files here, or browse"
-        hint={`Up to ${LIMITS.data.maxFiles} files, ${formatBytes(LIMITS.data.maxFileBytes)} each.`}
-        onFiles={addFiles}
-      />
+      {compact ? null : (
+        <DropZone
+          compact={compact}
+          accept={dataAccept}
+          title="Drop data files here, or browse"
+          hint={`Up to ${LIMITS.data.maxFiles} files, ${formatBytes(LIMITS.data.maxFileBytes)} each.`}
+          onFiles={addFiles}
+        />
+      )}
       <Notice message={queue.notice} />
       <ToolActions
         compact={compact}
