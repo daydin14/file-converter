@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAppearance } from '../hooks/useAppearance'
 import { contrastRatio, meetsWcagAa, normalizeHex } from '../lib/theme/contrast'
+import { resolveTheme } from '../lib/theme/applyTheme'
 import { deriveThemeColors } from '../lib/theme/derive'
 import {
   keyThemeColorKeys,
@@ -321,7 +322,13 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
                   <ColorField key={key} label={colorLabels[key]} value={draft.colors[key]} onChange={(value) => updateKeyColor(key, value)} />
                 ))}
               </div>
-              <ThemePreview colors={draft.colors} />
+              <div className="grid grid-cols-2 gap-2">
+                <ThemePreview
+                  label="Current"
+                  colors={resolveTheme(appearance.settings, window.matchMedia('(prefers-color-scheme: dark)').matches).colors}
+                />
+                <ThemePreview label="Edited" colors={draft.colors} />
+              </div>
               {warnings.length > 0 ? (
                 <div role="status" className="alert alert-warning py-2 text-xs">
                   <span>{warnings.join(' ')} Aim for 4.5:1.</span>
@@ -499,11 +506,11 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
   )
 }
 
-function ThemePreview({ colors }: { colors: ThemeColors }) {
+function ThemePreview({ colors, label = 'Preview' }: { colors: ThemeColors; label?: string }) {
   return (
     <div className="rounded-box border p-2" style={{ background: colors.base200, color: colors.baseContent, borderColor: colors.baseContent }}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium">Preview</span>
+        <span className="text-xs font-medium">{label}</span>
         <span className="badge badge-sm" style={{ background: colors.primary, color: colors.primaryContent }}>
           Button
         </span>
