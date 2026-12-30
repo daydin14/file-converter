@@ -26,6 +26,24 @@ describe('theme import and persistence', () => {
     expect(() => parseImportedTheme('{"name":"Bad","colors":{"base100":"red"}}')).toThrow(/known color keys/)
   })
 
+  it('keeps a previously saved custom theme and the selected theme id', () => {
+    const store = memoryStore()
+    const light = themePresets[0]
+    if (!light) throw new Error('missing preset')
+    store.setItem(
+      'file-converter-appearance',
+      JSON.stringify({
+        themeId: 'custom-old',
+        autoDownload: false,
+        customThemes: [{ id: 'custom-old', name: 'Saved', colors: light.colors }],
+      }),
+    )
+    const restored = readAppearance(store)
+    expect(restored.themeId).toBe('custom-old')
+    expect(restored.customThemes[0]?.name).toBe('Saved')
+    expect(restored.customThemes[0]?.colors.primary).toBe(light.colors.primary)
+  })
+
   it('persists the selected theme and custom themes', () => {
     const store = memoryStore()
     const light = themePresets[0]

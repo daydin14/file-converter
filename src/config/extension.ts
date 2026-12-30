@@ -7,6 +7,12 @@
  */
 export const chromeWebStoreUrl = ''
 
+/**
+ * Real Chrome Web Store user count. Leave null until a real number is known.
+ * The website hides the count while this is unset, and never shows a placeholder.
+ */
+export const chromeExtensionUserCount: number | null = null
+
 export const chromeExtensionReleasesUrl = 'https://github.com/daydin14/file-converter/releases/latest'
 
 export function chromeExtensionHref(): string {
