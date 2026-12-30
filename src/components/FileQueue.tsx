@@ -2,6 +2,7 @@ import { FiArrowDown, FiArrowUp, FiTrash2 } from 'react-icons/fi'
 import { formatBytes } from '../lib/limits'
 import { queueStatusText } from '../lib/statusText'
 import type { QueueItem } from '../hooks/useFileQueue'
+import { WorkProgress, WorkingBadge } from './WorkProgress'
 
 const statusLabel = {
   ready: 'Ready',
@@ -50,9 +51,12 @@ export function FileQueue({
 
   return (
     <div className="flex flex-col gap-3">
-      <p aria-live="polite" className="text-sm text-base-content/70">
-        {queueStatusText(items)}
-      </p>
+      <div className="flex flex-col gap-2">
+        <p aria-live="polite" className="text-sm text-base-content/70">
+          {queueStatusText(items)}
+        </p>
+        <QueueProgress items={items} />
+      </div>
       <ul className="flex flex-col gap-2" aria-label="Files">
         {items.map((item, index) => {
           const selected = selectedId === item.id
@@ -79,14 +83,18 @@ export function FileQueue({
                     <p className="truncate font-medium">{item.name}</p>
                   )}
                   <p className="text-xs text-base-content/70">
-                    {item.detail ?? formatBytes(item.size)}
+                    {item.progress?.label ?? item.detail ?? formatBytes(item.size)}
                     {item.output ? ` · ${item.output.filename}` : ''}
                   </p>
                   {item.message ? <p className="mt-1 text-sm text-base-content/80">{item.message}</p> : null}
                 </div>
               </div>
               <div className={`flex flex-wrap items-center gap-2 ${compact ? 'justify-end' : 'sm:justify-end'}`}>
-                <span className={`badge ${statusClass[item.status]}`}>{statusLabel[item.status]}</span>
+                {item.status === 'working' ? (
+                  <WorkingBadge />
+                ) : (
+                  <span className={`badge ${statusClass[item.status]}`}>{statusLabel[item.status]}</span>
+                )}
                 {onCompare && item.output?.previewUrl ? (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => onCompare(item.id)}>
                     Compare
@@ -129,4 +137,18 @@ export function FileQueue({
       </ul>
     </div>
   )
+}
+
+function QueueProgress({ items }: { items: QueueItem[] }) {
+  const working = items.some((item) => item.status === 'working')
+  if (!working) return null
+  const active = items.find((item) => item.status === 'working' && item.progress)
+  if (active?.progress) {
+    return <WorkProgress label={active.progress.label} value={active.progress.value} max={active.progress.max} />
+  }
+  if (items.length > 1) {
+    const finished = items.filter((item) => item.status === 'done' || item.status === 'error').length
+    return <WorkProgress label={`${finished} of ${items.length} files`} value={finished} max={items.length} />
+  }
+  return <WorkProgress label="Working" />
 }

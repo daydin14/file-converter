@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { WorkProgress, WorkingBadge } from '../../components/WorkProgress'
 import { DropZone } from '../../components/DropZone'
 import { Notice } from '../../components/Notice'
 import { ToolActions } from '../../components/ToolActions'
@@ -25,6 +26,7 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
   const loaded = useRef(false)
   const [pages, setPages] = useState<PageCard[]>([])
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<{ value: number; max: number; label: string } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const source = queue.items[0]
 
@@ -52,6 +54,7 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
         return
       }
       setBusy(true)
+      setProgress(null)
       setMessage(null)
       try {
         const bytes = new Uint8Array(await source.file.arrayBuffer())
@@ -59,7 +62,9 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
         if (count > LIMITS.maxPdfPages) {
           throw new Error(`${source.name} has ${count} pages. Edit up to ${LIMITS.maxPdfPages} pages at a time.`)
         }
-        const thumbs = await renderPdfThumbnails(bytes, count)
+        const thumbs = await renderPdfThumbnails(bytes, count, (done, total) => {
+          if (!cancelled) setProgress({ value: done, max: total, label: `Page ${done} of ${total}` })
+        })
         if (cancelled) return
         setPages(
           thumbs.map((thumb) => {
@@ -71,7 +76,10 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
       } catch (error) {
         if (!cancelled) setMessage(errorMessage(error, 'This PDF could not be opened for editing.'))
       } finally {
-        if (!cancelled) setBusy(false)
+        if (!cancelled) {
+          setBusy(false)
+          setProgress(null)
+        }
       }
     }
     void load()
@@ -97,12 +105,14 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
   async function exportPages() {
     if (!source || pages.length === 0) return
     setBusy(true)
+    setProgress(null)
     setMessage(null)
     try {
       const bytes = new Uint8Array(await source.file.arrayBuffer())
       const output = await exportEditedPdf(
         bytes,
         pages.map((page) => ({ pageNumber: page.pageNumber, rotation: page.rotation })),
+        (done, total) => setProgress({ value: done, max: total, label: `Page ${done} of ${total}` }),
       )
       const filename = replaceExtension(source.name, 'pdf').replace(/\.pdf$/i, '-edited.pdf')
       await saveOutputs([{ filename, blob: toBlob(output, 'application/pdf') }], filename)
@@ -110,6 +120,7 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
       setMessage(errorMessage(error, 'This PDF could not be exported.'))
     } finally {
       setBusy(false)
+      setProgress(null)
     }
   }
 
@@ -126,7 +137,12 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
         onFiles={addFiles}
       />
       <Notice message={message ?? queue.notice} />
-      {busy ? <p className="text-sm text-base-content/70">Working…</p> : null}
+      {busy ? (
+        <div className="flex flex-col gap-2" aria-live="polite">
+          <WorkingBadge />
+          <WorkProgress label={progress?.label ?? 'Working'} value={progress?.value} max={progress?.max} />
+        </div>
+      ) : null}
       {pages.length > 0 ? (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="PDF pages">
           {pages.map((page, index) => (

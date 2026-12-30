@@ -21,6 +21,7 @@ export interface QueueItem {
   sourceUrl: string | null
   output: QueueOutput | null
   meta: unknown
+  progress: { value: number; max: number; label: string } | null
 }
 
 function sourcePreview(file: File): string | null {
@@ -63,6 +64,7 @@ export function useFileQueue(kind: ToolKind) {
           sourceUrl: sourcePreview(file),
           output: null,
           meta: null,
+          progress: null,
         })
       }
       commit(next)

@@ -134,7 +134,7 @@ export function DataPage({ compact = false, initialFiles = noFiles }: { compact?
     const outputs: { filename: string; blob: Blob }[] = []
     for (const item of queue.items) {
       if (runId.current !== currentRun) return
-      queue.update(item.id, { status: 'working', message: null, output: null, meta: null })
+      queue.update(item.id, { status: 'working', message: null, output: null, meta: null, progress: null })
       try {
         const from = settings.source === 'auto' ? formatFromName(item.name) : settings.source
         if (!from) throw new Error('Choose a source format. The file name does not say what this is.')

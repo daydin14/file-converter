@@ -50,7 +50,7 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
     const outputs: { filename: string; blob: Blob }[] = []
     for (const item of queue.items) {
       if (runId.current !== currentRun) return
-      queue.update(item.id, { status: 'working', message: null, output: null })
+      queue.update(item.id, { status: 'working', message: null, output: null, progress: null })
       try {
         const bytes = new Uint8Array(await item.file.arrayBuffer())
         const count = await getPdfPageCount(bytes)
@@ -66,9 +66,12 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
               : Array.from({ length: count }, (_, index) => index + 1)
         const stem = stemOf(item.name)
         if (pages.length === 1) {
-          const output = await extractPdfPages(bytes, pages)
+          const output = await extractPdfPages(bytes, pages, (done, total) => {
+            queue.update(item.id, { progress: { value: done, max: total, label: `Page ${done} of ${total}` } })
+          })
           queue.update(item.id, {
             status: 'done',
+            progress: null,
             detail: `${count} ${count === 1 ? 'page' : 'pages'}`,
             output: { blob: toBlob(output, 'application/pdf'), filename: `${stem}-page-${pages[0]}.pdf`, previewUrl: null },
           })
@@ -76,28 +79,34 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
           continue
         }
         if (settings.mode === 'range') {
-          const output = await extractPdfPages(bytes, pages)
+          const output = await extractPdfPages(bytes, pages, (done, total) => {
+            queue.update(item.id, { progress: { value: done, max: total, label: `Page ${done} of ${total}` } })
+          })
           queue.update(item.id, {
             status: 'done',
+            progress: null,
             detail: `${pages.length} pages extracted`,
               output: { blob: toBlob(output, 'application/pdf'), filename: `${stem}-pages.pdf`, previewUrl: null },
             })
             outputs.push({ filename: `${stem}-pages.pdf`, blob: toBlob(output, 'application/pdf') })
             continue
           }
-        const parts = await splitPdfPages(bytes, pages)
+        const parts = await splitPdfPages(bytes, pages, (done, total) => {
+          queue.update(item.id, { progress: { value: done, max: total, label: `Page ${done} of ${total}` } })
+        })
         const zipped = await (
           await import('../../lib/zip')
         ).zipNamedFiles(parts.map((part, index) => ({ name: `${stem}-page-${pages[index]}.pdf`, data: part })))
         queue.update(item.id, {
           status: 'done',
+          progress: null,
           detail: `${parts.length} PDFs in a ZIP`,
           output: { blob: toBlob(zipped, 'application/zip'), filename: `${stem}-pages.zip`, previewUrl: null },
         })
         outputs.push({ filename: `${stem}-pages.zip`, blob: toBlob(zipped, 'application/zip') })
       } catch (error) {
         if (runId.current !== currentRun) return
-        queue.update(item.id, { status: 'error', message: errorMessage(error, 'This PDF could not be split.') })
+        queue.update(item.id, { status: 'error', progress: null, message: errorMessage(error, 'This PDF could not be split.') })
       }
     }
     if (runId.current === currentRun && shouldAutoDownload() && outputs.length > 0) {
