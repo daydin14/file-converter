@@ -30,7 +30,10 @@ export function useAppearance() {
     applyStoredTheme(settings)
     if (settings.themeId !== 'system') return
     const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => applyStoredTheme(settings)
+    const onChange = () => {
+      applyStoredTheme(settings)
+      window.dispatchEvent(new Event('file-converter-appearance'))
+    }
     media.addEventListener('change', onChange)
     return () => media.removeEventListener('change', onChange)
   }, [settings])
