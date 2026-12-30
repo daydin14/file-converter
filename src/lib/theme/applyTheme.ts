@@ -32,8 +32,13 @@ export function resolveTheme(settings: AppearanceSettings, prefersDark: boolean)
   return presetById(settings.themeId) ?? presetById('light')!
 }
 
-export function applyThemeColors(colors: ThemeColors, colorScheme: 'light' | 'dark', root: HTMLElement = document.documentElement): void {
-  root.dataset.theme = colorScheme === 'dark' ? 'ink' : 'paper'
+export function applyThemeColors(
+  colors: ThemeColors,
+  colorScheme: 'light' | 'dark',
+  root: HTMLElement = document.documentElement,
+  themeName?: string,
+): void {
+  root.dataset.theme = themeName || (colorScheme === 'dark' ? 'ink' : 'paper')
   root.style.colorScheme = colorScheme
   for (const [key, variable] of Object.entries(variableByKey)) {
     root.style.setProperty(variable, colors[key as keyof ThemeColors])
@@ -51,7 +56,8 @@ export function applyThemeColors(colors: ThemeColors, colorScheme: 'light' | 'da
 export function applyStoredTheme(settings: AppearanceSettings = readAppearance()): void {
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
   const resolved = resolveTheme(settings, prefersDark)
-  applyThemeColors(resolved.colors, resolved.colorScheme)
+  const preset = presetById(resolved.id)
+  applyThemeColors(resolved.colors, resolved.colorScheme, document.documentElement, preset?.id)
 }
 
 export function themeFromPresetOrCustom(id: string, customThemes: CustomTheme[]): ThemeColors {
