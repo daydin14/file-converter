@@ -24,6 +24,8 @@ import {
 } from '../lib/theme/themeStore'
 import { downloadBlob } from '../lib/download'
 import { appShortcuts, isMacPlatform, shortcutKeys } from '../lib/shortcuts'
+import { ToolbarIconSetting } from '../extension/ToolbarIconSetting'
+import { saveToolbarIcon } from '../extension/toolbarIconApi'
 
 const colorLabels: Record<ThemeColorKey, string> = {
   base100: 'Background',
@@ -48,6 +50,8 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
   const [advanced, setAdvanced] = useState(false)
   const [importText, setImportText] = useState('')
   const [message, setMessage] = useState<string | null>(null)
+  const [toolbarReset, setToolbarReset] = useState(0)
+  const extensionPanel = compact && import.meta.env.VITE_EXTENSION === 'true'
   const prefersDark = typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
   const currentSide = showingScheme(appearance.settings, prefersDark)
   const [themeTab, setThemeTab] = useState<'light' | 'dark'>(currentSide)
@@ -336,7 +340,16 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
             <span className="label-text min-w-0 whitespace-normal break-words">Download files automatically after conversion</span>
           </label>
           <div className="card-actions flex-wrap">
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => appearance.resetAppearance()}>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => {
+                appearance.resetAppearance()
+                if (extensionPanel) {
+                  void saveToolbarIcon('default').then(() => setToolbarReset((value) => value + 1))
+                }
+              }}
+            >
               Reset all settings
             </button>
             <button
@@ -353,6 +366,8 @@ export function SettingsView({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
       </section>
+
+      {extensionPanel ? <ToolbarIconSetting resetKey={toolbarReset} /> : null}
 
       {message ? (
         <div role="status" className="alert alert-info py-2 text-sm">
