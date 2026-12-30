@@ -42,6 +42,12 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number):
   })
 }
 
+export async function renderPdfThumbnails(bytes: Uint8Array, pageCount: number): Promise<RenderedPage[]> {
+  const count = Math.min(pageCount, LIMITS.maxPdfPages)
+  const pages = Array.from({ length: count }, (_, index) => index + 1)
+  return renderPdfPages(bytes, pages, { format: 'jpeg', scale: 0.25, quality: 0.7 })
+}
+
 export async function renderPdfPages(
   bytes: Uint8Array,
   pages: number[],

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { CompressPdfPanel } from './pdf/CompressPdfPanel'
+import { EditPdfPanel } from './pdf/EditPdfPanel'
 import { ImagesToPdfPanel } from './pdf/ImagesToPdfPanel'
 import { MergePdfPanel } from './pdf/MergePdfPanel'
 import { PdfToImagesPanel } from './pdf/PdfToImagesPanel'
@@ -11,6 +13,8 @@ const modes = [
   { id: 'render', label: 'PDF to images' },
   { id: 'merge', label: 'Merge' },
   { id: 'split', label: 'Extract pages' },
+  { id: 'edit', label: 'Edit pages' },
+  { id: 'compress', label: 'Compress PDF' },
 ] as const
 
 export type PdfMode = (typeof modes)[number]['id']
@@ -67,6 +71,8 @@ export function PdfPage({
         {mode === 'render' ? <PdfToImagesPanel compact={compact} initialFiles={pdfFiles} /> : null}
         {mode === 'merge' ? <MergePdfPanel compact={compact} initialFiles={pdfFiles} /> : null}
         {mode === 'split' ? <SplitPdfPanel compact={compact} initialFiles={pdfFiles} /> : null}
+        {mode === 'edit' ? <EditPdfPanel compact={compact} initialFiles={pdfFiles} /> : null}
+        {mode === 'compress' ? <CompressPdfPanel compact={compact} initialFiles={pdfFiles} /> : null}
       </section>
     </div>
   )

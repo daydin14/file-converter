@@ -17,7 +17,10 @@ import {
   dataBlob,
   dataFormats,
   formatFromName,
+  inspectDataColumns,
   isAcceptedDataName,
+  listXlsxSheets,
+  type CsvDelimiter,
   type DataFormat,
   type DataPreview,
 } from '../lib/data/convert'
@@ -38,6 +41,10 @@ const labels: Record<DataFormat, string> = {
 const dataDefaults = {
   source: 'auto' as 'auto' | DataFormat,
   target: 'json' as DataFormat,
+  sheet: '',
+  delimiter: 'auto' as CsvDelimiter,
+  outputDelimiter: ',' as Exclude<CsvDelimiter, 'auto'>,
+  columns: [] as string[],
 }
 
 function rejectData(file: File): string | null {
@@ -69,6 +76,8 @@ export function DataPage({ compact = false, initialFiles = noFiles }: { compact?
   const finished = queue.items.filter((item) => item.output)
   const selected = queue.items.find((item) => item.id === selectedId) ?? finished.at(-1)
   const preview = previewOf(selected)
+  const [sheets, setSheets] = useState<string[]>([])
+  const [availableColumns, setAvailableColumns] = useState<string[]>([])
 
   useEffect(() => {
     if (loadedPending.current) return
@@ -84,6 +93,41 @@ export function DataPage({ compact = false, initialFiles = noFiles }: { compact?
   )
   usePasteFiles(addFiles)
 
+  useEffect(() => {
+    const item = queue.items[0]
+    let cancelled = false
+    void (async () => {
+      if (!item) {
+        if (!cancelled) {
+          setSheets([])
+          setAvailableColumns([])
+        }
+        return
+      }
+      try {
+        const bytes = new Uint8Array(await item.file.arrayBuffer())
+        const from = settings.source === 'auto' ? formatFromName(item.name) : settings.source
+        if (!from) return
+        const nextSheets = from === 'xlsx' ? await listXlsxSheets(bytes) : []
+        const columns = await inspectDataColumns(bytes, from, {
+          sheet: settings.sheet || nextSheets[0],
+          delimiter: settings.delimiter,
+        })
+        if (cancelled) return
+        setSheets(nextSheets)
+        setAvailableColumns(columns)
+      } catch {
+        if (!cancelled) {
+          setSheets([])
+          setAvailableColumns([])
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [queue.items, settings.source, settings.sheet, settings.delimiter])
+
   const convert = useCallback(async () => {
     if (queue.items.length === 0) return
     const currentRun = ++runId.current
@@ -94,7 +138,12 @@ export function DataPage({ compact = false, initialFiles = noFiles }: { compact?
       try {
         const from = settings.source === 'auto' ? formatFromName(item.name) : settings.source
         if (!from) throw new Error('Choose a source format. The file name does not say what this is.')
-        const result = await convertData(new Uint8Array(await item.file.arrayBuffer()), from, settings.target)
+        const result = await convertData(new Uint8Array(await item.file.arrayBuffer()), from, settings.target, {
+          sheet: settings.sheet || undefined,
+          delimiter: settings.delimiter,
+          outputDelimiter: settings.outputDelimiter,
+          columns: settings.columns.length > 0 ? settings.columns : undefined,
+        })
         if (runId.current !== currentRun) return
         queue.update(item.id, {
           status: 'done',
@@ -172,6 +221,77 @@ export function DataPage({ compact = false, initialFiles = noFiles }: { compact?
             ))}
           </select>
         </Field>
+        {sheets.length > 1 ? (
+          <Field id="data-sheet" label="Sheet" hint="This workbook has more than one sheet.">
+            <select
+              id="data-sheet"
+              className={compact ? 'select select-sm w-full' : 'select w-full'}
+              value={settings.sheet || sheets[0]}
+              onChange={(event) => update({ sheet: event.target.value, columns: [] })}
+            >
+              {sheets.map((sheet) => (
+                <option key={sheet} value={sheet}>
+                  {sheet}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : null}
+        <Field id="data-delimiter" label="CSV input delimiter" hint="Auto-detect looks at the first row.">
+          <select
+            id="data-delimiter"
+            className={compact ? 'select select-sm w-full' : 'select w-full'}
+            value={settings.delimiter}
+            onChange={(event) => update({ delimiter: event.target.value as CsvDelimiter })}
+          >
+            <option value="auto">Auto-detect</option>
+            <option value=",">Comma</option>
+            <option value=";">Semicolon</option>
+            <option value={'\t'}>Tab</option>
+            <option value="|">Pipe</option>
+          </select>
+        </Field>
+        {settings.target === 'csv' ? (
+          <Field id="data-output-delimiter" label="CSV output delimiter">
+            <select
+              id="data-output-delimiter"
+              className={compact ? 'select select-sm w-full' : 'select w-full'}
+              value={settings.outputDelimiter}
+              onChange={(event) => update({ outputDelimiter: event.target.value as Exclude<CsvDelimiter, 'auto'> })}
+            >
+              <option value=",">Comma</option>
+              <option value=";">Semicolon</option>
+              <option value={'\t'}>Tab</option>
+              <option value="|">Pipe</option>
+            </select>
+          </Field>
+        ) : null}
+        {availableColumns.length > 0 ? (
+          <fieldset className={compact ? '' : 'sm:col-span-2'}>
+            <legend className="text-sm font-semibold">Columns to keep</legend>
+            <p className="mt-1 text-xs text-base-content/70">Leave every column unchecked to keep all of them. The preview uses the converted file.</p>
+            <div className="mt-2 flex flex-wrap gap-3">
+              {availableColumns.map((column) => {
+                const checked = settings.columns.includes(column)
+                return (
+                  <label key={column} className="flex items-center gap-2 text-sm">
+                    <input
+                      className="checkbox checkbox-primary checkbox-sm"
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        update({
+                          columns: checked ? settings.columns.filter((item) => item !== column) : [...settings.columns, column],
+                        })
+                      }
+                    />
+                    {column}
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
+        ) : null}
         <ResetDefaults onReset={reset} />
       </div>
       <DropZone
