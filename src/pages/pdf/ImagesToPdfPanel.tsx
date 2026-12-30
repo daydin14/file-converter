@@ -1,10 +1,13 @@
-import { useRef, useState } from 'react'
-import { FiDownload } from 'react-icons/fi'
+import { useCallback, useRef, useState } from 'react'
 import { DropZone } from '../../components/DropZone'
 import { Field } from '../../components/Field'
 import { FileQueue } from '../../components/FileQueue'
 import { Notice } from '../../components/Notice'
+import { ResetDefaults, ToolActions } from '../../components/ToolActions'
+import { useAutoConvert } from '../../hooks/useAutoConvert'
 import { useFileQueue } from '../../hooks/useFileQueue'
+import { usePasteFiles } from '../../hooks/usePasteFiles'
+import { usePersistedSettings } from '../../hooks/usePersistedSettings'
 import { toBlob } from '../../lib/bytes'
 import { downloadBlob } from '../../lib/download'
 import { errorMessage } from '../../lib/errors'
@@ -12,71 +15,74 @@ import { convertImageFile, imageAccept, isAcceptedImageName } from '../../lib/im
 import { formatBytes, LIMITS } from '../../lib/limits'
 import { imagesToPdf, type PdfPageSize } from '../../lib/pdf/documents'
 
+const defaults = { pageSize: 'a4' as PdfPageSize, encoding: 'png' as 'png' | 'jpg' }
+
 function rejectImage(file: File): string | null {
   return isAcceptedImageName(file.name, file.type) ? null : `${file.name || 'That file'} is not a supported image.`
 }
 
-export function ImagesToPdfPanel() {
+export function ImagesToPdfPanel({ compact = false }: { compact?: boolean }) {
   const queue = useFileQueue('image')
-  const lock = useRef(false)
-  const [pageSize, setPageSize] = useState<PdfPageSize>('a4')
-  const [encoding, setEncoding] = useState<'png' | 'jpg'>('png')
+  const runId = useRef(0)
+  const { settings, update, reset } = usePersistedSettings('pdf-images', defaults)
   const [result, setResult] = useState<{ blob: Blob; filename: string } | null>(null)
   const busy = queue.items.some((item) => item.status === 'working')
 
-  async function convert() {
-    if (lock.current || queue.items.length === 0) return
-    lock.current = true
+  const addFiles = useCallback((files: File[] | FileList) => queue.addFiles(files, rejectImage), [queue])
+  usePasteFiles(addFiles)
+
+  const convert = useCallback(async () => {
+    if (queue.items.length === 0) return
+    const currentRun = ++runId.current
     setResult(null)
-    const snapshot = queue.items.filter((item) => item.status !== 'working')
     const prepared: { bytes: Uint8Array; kind: 'png' | 'jpg' }[] = []
+    for (const item of queue.items) {
+      if (runId.current !== currentRun) return
+      queue.update(item.id, { status: 'working', message: null, output: null })
+      try {
+        const blob = await convertImageFile(item.file, {
+          format: settings.encoding === 'jpg' ? 'jpeg' : 'png',
+          quality: 0.85,
+          maxWidth: null,
+          maxHeight: null,
+          allowUpscale: false,
+        })
+        prepared.push({ bytes: new Uint8Array(await blob.arrayBuffer()), kind: settings.encoding })
+        queue.update(item.id, { status: 'done', message: 'Added to the PDF.' })
+      } catch (error) {
+        queue.update(item.id, { status: 'error', message: errorMessage(error, 'This image could not be added.') })
+      }
+    }
+    if (runId.current !== currentRun) return
+    if (prepared.length === 0) {
+      queue.setNotice('None of the images could be added to a PDF.')
+      return
+    }
     try {
-      for (const item of snapshot) {
-        queue.update(item.id, { status: 'working', message: null, output: null })
-        try {
-          const blob = await convertImageFile(item.file, {
-            format: encoding === 'jpg' ? 'jpeg' : 'png',
-            quality: 0.85,
-            maxWidth: null,
-            maxHeight: null,
-            allowUpscale: false,
-          })
-          prepared.push({ bytes: new Uint8Array(await blob.arrayBuffer()), kind: encoding })
-          queue.update(item.id, { status: 'done', message: 'Added to the PDF.' })
-        } catch (error) {
-          queue.update(item.id, {
-            status: 'error',
-            message: errorMessage(error, 'This image could not be added.'),
-          })
-        }
-      }
-      if (prepared.length === 0) {
-        queue.setNotice('None of the images could be added to a PDF.')
-        return
-      }
-      const bytes = await imagesToPdf(prepared, pageSize)
+      const bytes = await imagesToPdf(prepared, settings.pageSize)
+      if (runId.current !== currentRun) return
       setResult({ blob: toBlob(bytes, 'application/pdf'), filename: 'images.pdf' })
-      if (prepared.length < snapshot.length) {
-        queue.setNotice('Some images were skipped. The PDF contains the ones that could be read.')
-      } else {
-        queue.setNotice(null)
-      }
+      queue.setNotice(prepared.length < queue.items.length ? 'Some images were skipped. The PDF contains the ones that could be read.' : null)
     } catch (error) {
       queue.setNotice(errorMessage(error, 'The PDF could not be created.'))
-    } finally {
-      lock.current = false
     }
-  }
+  }, [queue, settings])
+
+  useAutoConvert(
+    JSON.stringify({ ids: queue.items.map((item) => item.id), settings }),
+    queue.items.length > 0,
+    convert,
+  )
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div className={`flex flex-col ${compact ? 'gap-3' : 'gap-4'}`}>
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field id="pdf-page-size" label="Page size">
           <select
             id="pdf-page-size"
-            className="select w-full"
-            value={pageSize}
-            onChange={(event) => setPageSize(event.target.value as PdfPageSize)}
+            className={compact ? 'select select-sm w-full' : 'select w-full'}
+            value={settings.pageSize}
+            onChange={(event) => update({ pageSize: event.target.value as PdfPageSize })}
           >
             <option value="a4">A4</option>
             <option value="letter">US Letter</option>
@@ -86,41 +92,37 @@ export function ImagesToPdfPanel() {
         <Field id="pdf-encoding" label="Picture encoding" hint="JPG is smaller. PNG keeps sharp graphics and transparency.">
           <select
             id="pdf-encoding"
-            className="select w-full"
-            value={encoding}
-            onChange={(event) => setEncoding(event.target.value as 'png' | 'jpg')}
+            className={compact ? 'select select-sm w-full' : 'select w-full'}
+            value={settings.encoding}
+            onChange={(event) => update({ encoding: event.target.value as 'png' | 'jpg' })}
           >
             <option value="png">PNG</option>
             <option value="jpg">JPG</option>
           </select>
         </Field>
+        <ResetDefaults onReset={reset} />
       </div>
       <DropZone
+        compact={compact}
         accept={imageAccept}
         title="Drop images to place on pages"
         hint={`Up to ${LIMITS.image.maxFiles} images, ${formatBytes(LIMITS.image.maxFileBytes)} each. Use the arrows to set page order.`}
-        onFiles={(files) => queue.addFiles(files, rejectImage)}
+        onFiles={addFiles}
       />
       <Notice message={queue.notice} />
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn btn-primary" disabled={busy || queue.items.length === 0} onClick={() => void convert()}>
-          {busy ? 'Building PDF…' : 'Create PDF'}
-        </button>
-        <button
-          type="button"
-          className="btn btn-outline"
-          disabled={!result}
-          onClick={() => result && downloadBlob(result.blob, result.filename)}
-        >
-          <FiDownload aria-hidden="true" />
-          Download PDF
-        </button>
-        <button type="button" className="btn btn-ghost" disabled={busy || queue.items.length === 0} onClick={queue.clear}>
-          Clear
-        </button>
-      </div>
+      <ToolActions
+        compact={compact}
+        canDownload={Boolean(result)}
+        finishedCount={result ? 1 : 0}
+        canClear={queue.items.length > 0 && !busy}
+        onDownload={() => result && downloadBlob(result.blob, result.filename)}
+        onClear={() => {
+          queue.clear()
+          setResult(null)
+        }}
+      />
       {result ? <p className="text-sm text-success">Ready: {result.filename}</p> : null}
-      <FileQueue items={queue.items} onRemove={queue.remove} onMove={queue.move} />
+      <FileQueue compact={compact} items={queue.items} onRemove={queue.remove} onMove={queue.move} />
     </div>
   )
 }

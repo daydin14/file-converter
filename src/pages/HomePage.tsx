@@ -1,9 +1,14 @@
+import { useCallback, useState } from 'react'
 import { FiArrowRight, FiFileText, FiImage, FiTable } from 'react-icons/fi'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import type { IconType } from 'react-icons'
 import { PrivacyNote } from '../components/PrivacyNote'
+import { Notice } from '../components/Notice'
+import { UniversalDrop } from '../components/UniversalDrop'
 import { chromeExtensionHref, chromeExtensionLinkLabel, chromeWebStoreUrl } from '../config/extension'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { usePasteFiles } from '../hooks/usePasteFiles'
+import { routeDroppedFiles } from '../lib/routeFiles'
 
 const tools: {
   to: string
@@ -22,9 +27,9 @@ const tools: {
   {
     to: '/pdf',
     title: 'PDFs',
-    text: 'Turn images into a PDF, merge files, extract pages, or save pages as pictures.',
+    text: 'Turn images into a PDF, save PDF pages as pictures, merge files, or extract pages.',
     icon: FiFileText,
-    formats: ['Images to PDF', 'Merge', 'Split', 'PNG / JPG'],
+    formats: ['Images to PDF', 'PDF to images', 'Merge', 'Extract pages'],
   },
   {
     to: '/data',
@@ -37,9 +42,35 @@ const tools: {
 
 export function HomePage() {
   useDocumentTitle("Dave's File Converter")
+  const navigate = useNavigate()
+  const [pasteMessage, setPasteMessage] = useState<string | null>(null)
+
+  const routeFiles = useCallback(
+    (files: File[]) => {
+      const route = routeDroppedFiles(files)
+      if (!route.ok) {
+        setPasteMessage(route.message)
+        return
+      }
+      setPasteMessage(null)
+      void navigate(route.tool === 'images' ? '/images' : route.tool === 'pdf' ? '/pdf' : '/data', {
+        state: { files, pdfMode: route.pdfMode },
+      })
+    },
+    [navigate],
+  )
+  usePasteFiles(routeFiles)
 
   return (
     <div className="flex flex-col gap-10">
+      <Notice message={pasteMessage} />
+      <UniversalDrop
+        onRoute={(tool, files, pdfMode) => {
+          void navigate(tool === 'images' ? '/images' : tool === 'pdf' ? '/pdf' : '/data', {
+            state: { files, pdfMode },
+          })
+        }}
+      />
       <section className="grid items-end gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
         <div className="max-w-3xl">
           <p className="text-sm font-semibold tracking-[0.16em] text-primary uppercase">On your device</p>

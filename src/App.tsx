@@ -1,5 +1,5 @@
-import { lazy, Suspense, type ReactNode } from 'react'
-import { Route, Routes } from 'react-router'
+import { lazy, Suspense, useMemo, type ReactNode } from 'react'
+import { Route, Routes, useLocation } from 'react-router'
 import { Layout } from './components/Layout'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -17,7 +17,7 @@ export default function App() {
           path="images"
           element={
             <ToolFallback>
-              <ImagePage />
+              <ImageRoute />
             </ToolFallback>
           }
         />
@@ -25,7 +25,7 @@ export default function App() {
           path="pdf"
           element={
             <ToolFallback>
-              <PdfPage />
+              <PdfRoute />
             </ToolFallback>
           }
         />
@@ -33,7 +33,7 @@ export default function App() {
           path="data"
           element={
             <ToolFallback>
-              <DataPage />
+              <DataRoute />
             </ToolFallback>
           }
         />
@@ -41,6 +41,29 @@ export default function App() {
       </Route>
     </Routes>
   )
+}
+
+function routedFiles(state: unknown): File[] {
+  if (!state || typeof state !== 'object' || !('files' in state) || !Array.isArray(state.files)) return []
+  return state.files.filter((file): file is File => file instanceof File)
+}
+
+function ImageRoute() {
+  const location = useLocation()
+  const files = useMemo(() => routedFiles(location.state), [location.state])
+  return <ImagePage initialFiles={files} />
+}
+
+function DataRoute() {
+  const location = useLocation()
+  const files = useMemo(() => routedFiles(location.state), [location.state])
+  return <DataPage initialFiles={files} />
+}
+
+function PdfRoute() {
+  const location = useLocation()
+  const files = useMemo(() => routedFiles(location.state), [location.state])
+  return <PdfPage key={location.key} initialFiles={files} initialMode={files.length > 0 ? 'render' : undefined} />
 }
 
 function ToolFallback({ children }: { children: ReactNode }) {

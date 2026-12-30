@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { FiExternalLink, FiMoon, FiSun } from 'react-icons/fi'
+import { UniversalDrop } from '../components/UniversalDrop'
 import { useTheme } from '../hooks/useTheme'
+import type { PdfMode } from '../pages/PdfPage'
 import { DataTool } from './DataTool'
 import { ImageTool } from './ImageTool'
 import { PdfTool } from './PdfTool'
@@ -16,6 +18,18 @@ type ToolId = (typeof tools)[number]['id']
 export function PanelApp() {
   const { theme, toggle } = useTheme()
   const [tool, setTool] = useState<ToolId>('images')
+  const [pdfMode, setPdfMode] = useState<PdfMode | undefined>()
+  const [pdfFiles, setPdfFiles] = useState<File[]>([])
+  const [routeKey, setRouteKey] = useState(0)
+  const [toolFiles, setToolFiles] = useState<File[]>([])
+
+  const openRoute = useCallback((next: ToolId, files: File[], mode?: 'render') => {
+    setPdfMode(next === 'pdf' ? (mode ?? 'render') : undefined)
+    setPdfFiles(next === 'pdf' ? files : [])
+    setToolFiles(files)
+    setTool(next)
+    setRouteKey((value) => value + 1)
+  }, [])
 
   return (
     <div className="flex min-h-screen flex-col bg-base-200">
@@ -40,7 +54,12 @@ export function PanelApp() {
               role="tab"
               className={`tab flex-1 ${tool === item.id ? 'tab-active' : ''}`}
               aria-selected={tool === item.id}
-              onClick={() => setTool(item.id)}
+              onClick={() => {
+                setPdfMode(undefined)
+                setPdfFiles([])
+                setToolFiles([])
+                setTool(item.id)
+              }}
             >
               {item.label}
             </button>
@@ -49,9 +68,10 @@ export function PanelApp() {
       </header>
 
       <main className="flex flex-1 flex-col gap-3 px-3 py-3">
-        {tool === 'images' ? <ImageTool /> : null}
-        {tool === 'pdf' ? <PdfTool /> : null}
-        {tool === 'data' ? <DataTool /> : null}
+        <UniversalDrop compact onRoute={(next, files, mode) => openRoute(next, files, mode)} />
+        {tool === 'images' ? <ImageTool key={`images-${routeKey}`} files={toolFiles} /> : null}
+        {tool === 'pdf' ? <PdfTool key={`pdf-${routeKey}`} mode={pdfMode} files={pdfFiles} /> : null}
+        {tool === 'data' ? <DataTool key={`data-${routeKey}`} files={toolFiles} /> : null}
       </main>
 
       <footer className="border-t border-base-300 bg-base-100 px-3 py-2">

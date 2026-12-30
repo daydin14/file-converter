@@ -1,5 +1,6 @@
 import { FiArrowDown, FiArrowUp, FiTrash2 } from 'react-icons/fi'
 import { formatBytes } from '../lib/limits'
+import { queueStatusText } from '../lib/statusText'
 import type { QueueItem } from '../hooks/useFileQueue'
 
 const statusLabel = {
@@ -37,18 +38,18 @@ export function FileQueue({
   selectedId?: string | null
   compact?: boolean
 }) {
-  const done = items.filter((item) => item.status === 'done').length
-  const failed = items.filter((item) => item.status === 'error').length
-  const working = items.filter((item) => item.status === 'working').length
-
   if (items.length === 0) {
-    return <p className="text-sm text-base-content/70">No files yet.</p>
+    return (
+      <p aria-live="polite" className="text-sm text-base-content/70">
+        No files yet.
+      </p>
+    )
   }
 
   return (
     <div className="flex flex-col gap-3">
       <p aria-live="polite" className="text-sm text-base-content/70">
-        {done} finished, {failed} need attention, {working} working. {items.length} in this batch.
+        {queueStatusText(items)}
       </p>
       <ul className="flex flex-col gap-2" aria-label="Files">
         {items.map((item, index) => {
@@ -76,8 +77,7 @@ export function FileQueue({
                     <p className="truncate font-medium">{item.name}</p>
                   )}
                   <p className="text-xs text-base-content/70">
-                    {formatBytes(item.size)}
-                    {item.detail ? ` · ${item.detail}` : ''}
+                    {item.detail ?? formatBytes(item.size)}
                     {item.output ? ` · ${item.output.filename}` : ''}
                   </p>
                   {item.message ? <p className="mt-1 text-sm text-base-content/80">{item.message}</p> : null}
