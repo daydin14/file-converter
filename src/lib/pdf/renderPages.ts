@@ -6,6 +6,17 @@ export interface RenderedPage {
   blob: Blob
 }
 
+function extensionPdfjsAssets() {
+  if (import.meta.env.VITE_EXTENSION !== 'true') return {}
+  const base = new URL('./pdfjs/', window.location.href)
+  return {
+    cMapUrl: new URL('cmaps/', base).href,
+    cMapPacked: true,
+    standardFontDataUrl: new URL('standard_fonts/', base).href,
+    wasmUrl: new URL('wasm/', base).href,
+  }
+}
+
 async function loadPdfjs() {
   const [pdfjs, worker] = await Promise.all([
     import('pdfjs-dist'),
@@ -39,7 +50,7 @@ export async function renderPdfPages(
   const pdfjs = await loadPdfjs()
   const data = new Uint8Array(bytes.byteLength)
   data.set(bytes)
-  const loadingTask = pdfjs.getDocument({ data, enableXfa: false })
+  const loadingTask = pdfjs.getDocument({ data, enableXfa: false, ...extensionPdfjsAssets() })
   const document = await loadingTask.promise
   const rendered: RenderedPage[] = []
 

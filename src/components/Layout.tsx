@@ -37,6 +37,11 @@ export function Layout() {
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:btn focus:btn-primary focus:btn-sm"
+        onClick={(event) => {
+          if (import.meta.env.VITE_EXTENSION !== 'true') return
+          event.preventDefault()
+          document.getElementById('content')?.focus()
+        }}
       >
         Skip to content
       </a>
@@ -68,7 +73,7 @@ export function Layout() {
           </div>
         </div>
       </header>
-      <main id="content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:py-12">
+      <main id="content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:py-12">
         <Outlet />
       </main>
       <footer className="border-t border-base-300/80 bg-base-100/80">

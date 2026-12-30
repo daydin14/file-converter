@@ -2,6 +2,7 @@ import { FiArrowRight, FiFileText, FiImage, FiTable } from 'react-icons/fi'
 import { Link } from 'react-router'
 import type { IconType } from 'react-icons'
 import { PrivacyNote } from '../components/PrivacyNote'
+import { chromeExtensionHref, chromeExtensionLinkLabel, chromeWebStoreUrl } from '../config/extension'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const tools: {
@@ -102,6 +103,20 @@ export function HomePage() {
           </div>
         ))}
       </section>
+
+      {import.meta.env.VITE_EXTENSION === 'true' ? null : (
+        <section className="rounded-box border border-base-300 bg-base-100/80 p-5">
+          <h2 className="font-display text-2xl">Chrome extension</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-base-content/80">
+            {chromeWebStoreUrl
+              ? 'Install the Chrome extension to open the same converter from the toolbar. Files still stay on your device.'
+              : 'A Chrome extension build is published with each GitHub Release. The Chrome Web Store listing will replace this link when it is ready.'}
+          </p>
+          <a className="btn btn-outline mt-4" href={chromeExtensionHref()} target="_blank" rel="noreferrer noopener">
+            {chromeExtensionLinkLabel()}
+          </a>
+        </section>
+      )}
     </div>
   )
 }
