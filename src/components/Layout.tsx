@@ -63,7 +63,7 @@ export function Layout() {
             </nav>
             {import.meta.env.VITE_EXTENSION === 'true' ? null : (
               <>
-                <span className="aura aura-google aura-sm sm:hidden">
+                <span className="aura aura-google aura-sm inline-flex h-fit w-fit sm:hidden">
                   <a
                     href={`${import.meta.env.BASE_URL}#chrome-extension`}
                     className="btn btn-sm btn-square border border-base-300 bg-base-100 text-base-content"
@@ -72,7 +72,7 @@ export function Layout() {
                     <FiDownload aria-hidden="true" className="size-4" />
                   </a>
                 </span>
-                <span className="aura aura-google aura-sm hidden sm:inline-flex">
+                <span className="aura aura-google aura-sm hidden h-fit w-fit sm:inline-flex">
                   <a
                     href={`${import.meta.env.BASE_URL}#chrome-extension`}
                     className="btn btn-sm border border-base-300 bg-base-100 text-base-content"
