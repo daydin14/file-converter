@@ -25,7 +25,7 @@ export interface QueueItem {
 
 function sourcePreview(file: File): string | null {
   if (file.type === 'image/bmp' || /\.bmp$/i.test(file.name)) return null
-  if (file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|ico)$/i.test(file.name)) {
+  if (file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|ico|heic|heif)$/i.test(file.name)) {
     return URL.createObjectURL(file)
   }
   return null

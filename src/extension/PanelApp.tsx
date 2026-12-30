@@ -96,6 +96,9 @@ export function PanelApp() {
       </main>
 
       <footer className="border-t border-base-300 bg-base-100 px-3 py-2">
+        <p className="mb-2 text-xs leading-5 text-base-content/70">
+          Shortcut: Alt+Shift+F opens this panel. Change it at chrome://extensions/shortcuts.
+        </p>
         <button type="button" className="btn btn-ghost btn-sm w-full" onClick={openFullApp}>
           Open full app
           <FiExternalLink aria-hidden="true" />

@@ -4,6 +4,7 @@ import { routeDroppedFiles } from './routeFiles'
 describe('routeDroppedFiles', () => {
   it('routes images, PDFs, and data files to the matching tool', () => {
     expect(routeDroppedFiles([{ name: 'photo.png', type: 'image/png' }])).toEqual({ ok: true, tool: 'images' })
+    expect(routeDroppedFiles([{ name: 'photo.heic', type: 'image/heic' }])).toEqual({ ok: true, tool: 'images' })
     expect(routeDroppedFiles([{ name: 'notes.pdf', type: 'application/pdf' }])).toEqual({
       ok: true,
       tool: 'pdf',
