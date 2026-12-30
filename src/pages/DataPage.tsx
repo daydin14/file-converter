@@ -24,6 +24,7 @@ import {
 import { errorMessage } from '../lib/errors'
 import { replaceExtension } from '../lib/filenames'
 import { LIMITS, formatBytes } from '../lib/limits'
+import { shouldAutoDownload } from '../lib/autoDownload'
 import { saveOutputs } from '../lib/saveOutputs'
 
 const labels: Record<DataFormat, string> = {
@@ -86,6 +87,7 @@ export function DataPage({ compact = false, initialFiles = noFiles }: { compact?
   const convert = useCallback(async () => {
     if (queue.items.length === 0) return
     const currentRun = ++runId.current
+    const outputs: { filename: string; blob: Blob }[] = []
     for (const item of queue.items) {
       if (runId.current !== currentRun) return
       queue.update(item.id, { status: 'working', message: null, output: null, meta: null })
@@ -106,6 +108,10 @@ export function DataPage({ compact = false, initialFiles = noFiles }: { compact?
           },
         })
         setSelectedId(item.id)
+        outputs.push({
+          filename: replaceExtension(item.name, result.extension),
+          blob: dataBlob(result.bytes, result.mime),
+        })
       } catch (error) {
         if (runId.current !== currentRun) return
         queue.update(item.id, {
@@ -113,6 +119,9 @@ export function DataPage({ compact = false, initialFiles = noFiles }: { compact?
           message: errorMessage(error, 'This file could not be converted.'),
         })
       }
+    }
+    if (runId.current === currentRun && shouldAutoDownload() && outputs.length > 0) {
+      await saveOutputs(outputs, 'data.zip')
     }
   }, [queue, settings])
 

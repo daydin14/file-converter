@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { FiGithub, FiMoon, FiSun } from 'react-icons/fi'
+import { FiGithub, FiMoon, FiSettings, FiSun } from 'react-icons/fi'
 import { NavLink, Outlet } from 'react-router'
 import { useTheme } from '../hooks/useTheme'
 import { PrivacyNote } from './PrivacyNote'
@@ -61,6 +61,9 @@ export function Layout() {
                 </NavLink>
               ))}
             </nav>
+            <NavLink to="/settings" className="btn btn-ghost btn-sm btn-square" aria-label="Settings">
+              <FiSettings aria-hidden="true" className="size-4" />
+            </NavLink>
             <button
               type="button"
               className="btn btn-ghost btn-sm btn-square"

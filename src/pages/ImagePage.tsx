@@ -21,6 +21,7 @@ import {
   type OutputImageFormat,
 } from '../lib/image/convert'
 import { LIMITS, formatBytes } from '../lib/limits'
+import { shouldAutoDownload } from '../lib/autoDownload'
 import { saveOutputs } from '../lib/saveOutputs'
 import { sizeChangeText } from '../lib/sizeChange'
 
@@ -100,6 +101,7 @@ export function ImagePage({ compact = false, initialFiles = noFiles }: { compact
     if (queue.items.length === 0) return
     const currentRun = ++runId.current
     const snapshot = queue.items
+    const outputs: { filename: string; blob: Blob }[] = []
     for (const item of snapshot) {
       if (runId.current !== currentRun) return
       queue.update(item.id, { status: 'working', message: null, output: null })
@@ -120,6 +122,7 @@ export function ImagePage({ compact = false, initialFiles = noFiles }: { compact
           detail: sizeChangeText(item.size, blob.size),
           output: { blob, filename, previewUrl },
         })
+        outputs.push({ filename, blob })
       } catch (error) {
         if (runId.current !== currentRun) return
         queue.update(item.id, {
@@ -127,6 +130,9 @@ export function ImagePage({ compact = false, initialFiles = noFiles }: { compact
           message: errorMessage(error, 'This image could not be converted.'),
         })
       }
+    }
+    if (runId.current === currentRun && shouldAutoDownload() && outputs.length > 0) {
+      await saveOutputs(outputs, 'images.zip')
     }
   }, [queue, settings])
 

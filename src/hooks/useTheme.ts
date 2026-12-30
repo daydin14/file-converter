@@ -1,26 +1,12 @@
-import { useCallback, useState } from 'react'
-
-export type ThemeName = 'paper' | 'ink'
-
-const storageKey = 'file-converter-theme'
-
-function readTheme(): ThemeName {
-  return document.documentElement.dataset.theme === 'ink' ? 'ink' : 'paper'
-}
+import { useAppearance } from './useAppearance'
 
 export function useTheme() {
-  const [theme, setTheme] = useState<ThemeName>(readTheme)
+  const { settings, setThemeId } = useAppearance()
+  const dark = document.documentElement.style.colorScheme === 'dark'
 
-  const apply = useCallback((next: ThemeName) => {
-    document.documentElement.dataset.theme = next
-    document.documentElement.style.colorScheme = next === 'ink' ? 'dark' : 'light'
-    localStorage.setItem(storageKey, next)
-    setTheme(next)
-  }, [])
-
-  const toggle = useCallback(() => {
-    apply(theme === 'ink' ? 'paper' : 'ink')
-  }, [apply, theme])
-
-  return { theme, toggle }
+  return {
+    theme: dark ? 'ink' : 'paper',
+    toggle: () => setThemeId(dark ? 'light' : 'dark'),
+    themeId: settings.themeId,
+  }
 }

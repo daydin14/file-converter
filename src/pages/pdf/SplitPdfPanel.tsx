@@ -14,6 +14,7 @@ import { replaceExtension } from '../../lib/filenames'
 import { formatBytes, LIMITS } from '../../lib/limits'
 import { extractPdfPages, getPdfPageCount, splitPdfPages } from '../../lib/pdf/documents'
 import { parsePageSelection } from '../../lib/pdf/ranges'
+import { shouldAutoDownload } from '../../lib/autoDownload'
 import { saveOutputs } from '../../lib/saveOutputs'
 import { rejectPdf, usePdfDetails } from './usePdfDetails'
 
@@ -46,6 +47,7 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
   const convert = useCallback(async () => {
     if (queue.items.length === 0) return
     const currentRun = ++runId.current
+    const outputs: { filename: string; blob: Blob }[] = []
     for (const item of queue.items) {
       if (runId.current !== currentRun) return
       queue.update(item.id, { status: 'working', message: null, output: null })
@@ -70,6 +72,7 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
             detail: `${count} ${count === 1 ? 'page' : 'pages'}`,
             output: { blob: toBlob(output, 'application/pdf'), filename: `${stem}-page-${pages[0]}.pdf`, previewUrl: null },
           })
+          outputs.push({ filename: `${stem}-page-${pages[0]}.pdf`, blob: toBlob(output, 'application/pdf') })
           continue
         }
         if (settings.mode === 'range') {
@@ -77,10 +80,11 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
           queue.update(item.id, {
             status: 'done',
             detail: `${pages.length} pages extracted`,
-            output: { blob: toBlob(output, 'application/pdf'), filename: `${stem}-pages.pdf`, previewUrl: null },
-          })
-          continue
-        }
+              output: { blob: toBlob(output, 'application/pdf'), filename: `${stem}-pages.pdf`, previewUrl: null },
+            })
+            outputs.push({ filename: `${stem}-pages.pdf`, blob: toBlob(output, 'application/pdf') })
+            continue
+          }
         const parts = await splitPdfPages(bytes, pages)
         const zipped = await (
           await import('../../lib/zip')
@@ -90,10 +94,14 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
           detail: `${parts.length} PDFs in a ZIP`,
           output: { blob: toBlob(zipped, 'application/zip'), filename: `${stem}-pages.zip`, previewUrl: null },
         })
+        outputs.push({ filename: `${stem}-pages.zip`, blob: toBlob(zipped, 'application/zip') })
       } catch (error) {
         if (runId.current !== currentRun) return
         queue.update(item.id, { status: 'error', message: errorMessage(error, 'This PDF could not be split.') })
       }
+    }
+    if (runId.current === currentRun && shouldAutoDownload() && outputs.length > 0) {
+      await saveOutputs(outputs, 'extracted-pages.zip')
     }
   }, [queue, settings])
 

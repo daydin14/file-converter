@@ -25,23 +25,7 @@
     <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
     <title>Dave's File Converter</title>
-    <script>
-      ;(function () {
-        try {
-          var stored = localStorage.getItem('file-converter-theme')
-          var theme =
-            stored === 'ink' || stored === 'paper'
-              ? stored
-              : window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'ink'
-                : 'paper'
-          document.documentElement.setAttribute('data-theme', theme)
-          document.documentElement.style.colorScheme = theme === 'ink' ? 'dark' : 'light'
-        } catch (error) {
-          /* keep the default theme */
-        }
-      })()
-    </script>
+    <script src="%BASE_URL%theme-boot.js"></script>
   </head>
   <body class="antialiased">
     <!-- Google Tag Manager (noscript) -->
