@@ -441,6 +441,11 @@ body {
 }
 
 .promo-shot {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  height: fit-content;
+  --aura-radius: var(--radius-box);
   transition: transform 180ms ease, box-shadow 180ms ease;
 }
 
