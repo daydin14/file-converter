@@ -7,12 +7,8 @@
  */
 export const chromeWebStoreUrl = ''
 
-export const chromeExtensionReleasesUrl = 'https://github.com/daydin14/file-converter/releases'
+export const chromeExtensionReleasesUrl = 'https://github.com/daydin14/file-converter/releases/latest'
 
 export function chromeExtensionHref(): string {
   return chromeWebStoreUrl || chromeExtensionReleasesUrl
-}
-
-export function chromeExtensionLinkLabel(): string {
-  return chromeWebStoreUrl ? 'Get the Chrome extension' : 'Chrome extension builds'
 }
