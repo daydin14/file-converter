@@ -12,7 +12,10 @@ export default defineConfig({
     outDir: 'dist-extension',
     emptyOutDir: true,
     rollupOptions: {
-      input: 'extension.html',
+      input: {
+        extension: 'extension.html',
+        panel: 'panel.html',
+      },
     },
   },
 })

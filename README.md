@@ -17,7 +17,7 @@ Convert images, PDFs, and spreadsheets in the browser. Files stay on the device:
 - Friendly limits when a file or a batch is too large for the tab.
 - Light and dark themes, a responsive layout, and keyboard-reachable controls.
 - Heavy libraries load only when a tool needs them.
-- A Chrome extension build that reuses this same app, without analytics.
+- A Chrome extension with a side panel for quick conversions, and a full-page app for the wider layout. No analytics in the extension.
 
 ![Image converter after turning two PNGs into WebP](docs/convert.png)
 
@@ -45,9 +45,11 @@ Open [http://localhost:5173/file-converter/](http://localhost:5173/file-converte
 
 ## Chrome extension
 
-The extension is the same React app. The website build stays a browser-router PWA with Google Tag Manager. The extension build uses a hash router, bundles the pdf.js worker, fonts, CMaps, and wasm locally, and does not include Tag Manager, the service worker, or any remote script.
+The extension reuses the same conversion code as the website. The website build stays a browser-router PWA with Google Tag Manager. The extension build bundles the pdf.js worker, fonts, CMaps, and wasm locally, and does not include Tag Manager, the PWA service worker, or any remote script.
 
-Clicking the toolbar icon opens the converter in a full tab. The extension asks for no extra permissions. Downloads use the browser’s normal file download.
+Clicking the toolbar icon opens a compact converter in Chrome’s side panel. The side panel stays open while you choose files, drag files in, convert, and download. A toolbar popup closes when it loses focus, which is a poor fit for the file chooser and for downloads. The full app is still available from **Open full app**, for the wider layout and the same tools.
+
+The only added permission is `sidePanel`, which Chrome requires before the toolbar icon can open the panel. Downloads use the browser’s normal file download, so the `downloads` permission is not requested. Chrome 114 or newer is required.
 
 ### Load it unpacked
 
@@ -60,7 +62,8 @@ npm run build:extension
 2. Turn on **Developer mode**.
 3. Click **Load unpacked**.
 4. Choose the `dist-extension` folder.
-5. Click the toolbar icon. The converter opens in a tab.
+5. Click the toolbar icon. The compact converter opens in the side panel.
+6. Use **Open full app** if you want the full-page converter.
 
 Reload the extension on `chrome://extensions` after each rebuild.
 
@@ -76,16 +79,16 @@ Reload the extension on `chrome://extensions` after each rebuild.
 4. Fill in the listing:
    - Short description: `Convert images, PDFs, and spreadsheets locally. Files never leave your device.`
    - Icon: `extension/icons/icon-128.png` (128×128).
-   - Screenshots: 1280×800. Examples are in [`docs/extension/`](docs/extension/).
+   - Screenshots: 1280×800. Side panel examples are [`docs/extension/panel-images-1280x800.png`](docs/extension/panel-images-1280x800.png) and [`docs/extension/panel-data-1280x800.png`](docs/extension/panel-data-1280x800.png).
    - Category: Productivity, or Tools.
-5. Privacy practices: the extension does not collect or transmit user data. Conversions run locally in the browser. It does not use analytics, and it does not request host permissions. Say that plainly on the privacy form, and link a privacy policy if the dashboard asks for one. The website’s Google Tag Manager snippet is not part of the extension.
+5. Privacy practices: the extension does not collect or transmit user data. Conversions run locally in the browser. It does not use analytics, and it does not request host permissions. The only permission is `sidePanel`, so the toolbar icon can open the converter beside the page. Say that plainly on the privacy form, and link a privacy policy if the dashboard asks for one. The website’s Google Tag Manager snippet is not part of the extension.
 6. Submit for review.
 
 To publish a GitHub Release with the zip attached, keep the git tag equal to `v` plus the `package.json` version, then push the tag:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
 [`.github/workflows/extension-release.yml`](.github/workflows/extension-release.yml) builds the zip and attaches it to the release. After the Web Store listing exists, set `chromeWebStoreUrl` in [`src/config/extension.ts`](src/config/extension.ts) so the website button points at the listing instead of the releases page.
@@ -118,6 +121,7 @@ src/lib/image     canvas, BMP, and ICO conversion
 src/lib/pdf       pdf-lib merge, split, and image pages; pdf.js rendering
 src/lib/data      CSV, JSON, XML, YAML, and XLSX
 src/pages         Home, Images, PDF, and Data
+src/extension     Compact side-panel UI
 extension/        Manifest V3 service worker, theme bootstrap, and icons
 ```
 
