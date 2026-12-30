@@ -7,7 +7,7 @@ import { shortcutById, shortcutKeys } from '../lib/shortcuts'
 import type { PdfMode } from '../pages/PdfPage'
 import { DataTool } from './DataTool'
 import { ImageTool } from './ImageTool'
-import { PanelToolProvider } from './PanelToolContext'
+import { PanelToolProvider } from './PanelToolProvider'
 import { usePanelTool } from './usePanelTool'
 import { PdfTool } from './PdfTool'
 
