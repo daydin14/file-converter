@@ -22,6 +22,41 @@ export interface DataResult {
   preview: DataPreview
 }
 
+export type CsvDelimiter = 'auto' | ',' | ';' | '\t' | '|'
+
+export interface DataConvertOptions {
+  sheet?: string
+  delimiter?: CsvDelimiter
+  outputDelimiter?: Exclude<CsvDelimiter, 'auto'>
+  columns?: string[]
+}
+
+export function detectCsvDelimiter(text: string): Exclude<CsvDelimiter, 'auto'> {
+  const sample = text.split(/\r?\n/).find((line) => line.trim()) ?? ''
+  const candidates: Exclude<CsvDelimiter, 'auto'>[] = [',', ';', '\t', '|']
+  let best: Exclude<CsvDelimiter, 'auto'> = ','
+  let bestCount = -1
+  for (const delimiter of candidates) {
+    const count = sample.split(delimiter).length - 1
+    if (count > bestCount) {
+      best = delimiter
+      bestCount = count
+    }
+  }
+  return best
+}
+
+export function pickColumns<T extends Record<string, unknown>>(rows: T[], columns: string[] | undefined): T[] {
+  if (!columns || columns.length === 0) return rows
+  const keep = columns.filter((column) => column.length > 0)
+  if (keep.length === 0) return rows
+  return rows.map((row) => {
+    const next: Record<string, unknown> = {}
+    for (const column of keep) next[column] = row[column] ?? null
+    return next as T
+  })
+}
+
 const mimeByFormat: Record<DataFormat, string> = {
   csv: 'text/csv;charset=utf-8',
   json: 'application/json;charset=utf-8',
@@ -141,9 +176,10 @@ function previewFor(value: JsonValue, text: string | null): DataPreview {
   return textPreview(text ?? JSON.stringify(value, null, 2))
 }
 
-async function parseCsv(text: string): Promise<JsonValue> {
+async function parseCsv(text: string, delimiter: CsvDelimiter = 'auto'): Promise<JsonValue> {
   const { parse } = await import('papaparse')
-  const parsed = parse<Record<string, unknown>>(text, { header: true, skipEmptyLines: 'greedy' })
+  const chosen = delimiter === 'auto' ? detectCsvDelimiter(text) : delimiter
+  const parsed = parse<Record<string, unknown>>(text, { header: true, skipEmptyLines: 'greedy', delimiter: chosen })
   const fatal = parsed.errors.filter((error) => error.type !== 'Delimiter')
   if (fatal.length > 0) {
     const message = fatal[0]?.message
@@ -268,7 +304,7 @@ function rowsFromMatrix(data: unknown[][]): { [key: string]: JsonValue }[] {
   return rows
 }
 
-async function parseXlsx(bytes: Uint8Array): Promise<JsonValue> {
+async function readWorkbook(bytes: Uint8Array): Promise<{ name: string; rows: { [key: string]: JsonValue }[] }[]> {
   const { default: readXlsxFile } = await import('read-excel-file/universal')
   let sheets: { sheet: string; data: unknown[][] }[]
   try {
@@ -276,11 +312,23 @@ async function parseXlsx(bytes: Uint8Array): Promise<JsonValue> {
   } catch {
     throw new ConversionError('This spreadsheet could not be read. Use an .xlsx file from Excel, Sheets, or Numbers.')
   }
-  const tables = sheets
-    .map((sheet) => ({ name: sheet.sheet || 'Sheet', rows: rowsFromMatrix(sheet.data) }))
-    .filter((sheet) => sheet.rows.length > 0)
+  return sheets.map((sheet) => ({ name: sheet.sheet || 'Sheet', rows: rowsFromMatrix(sheet.data) }))
+}
+
+export async function listXlsxSheets(bytes: Uint8Array): Promise<string[]> {
+  const sheets = await readWorkbook(bytes)
+  return sheets.filter((sheet) => sheet.rows.length > 0).map((sheet) => sheet.name)
+}
+
+async function parseXlsx(bytes: Uint8Array, sheetName?: string): Promise<JsonValue> {
+  const tables = (await readWorkbook(bytes)).filter((sheet) => sheet.rows.length > 0)
   if (tables.length === 0) {
     throw new ConversionError('This spreadsheet has no data rows. The first row should be column names, with records below it.')
+  }
+  if (sheetName) {
+    const match = tables.find((sheet) => sheet.name === sheetName)
+    if (!match) throw new ConversionError(`This workbook has no sheet named ${sheetName}.`)
+    return match.rows
   }
   if (tables.length === 1) return tables[0]?.rows ?? []
   const workbook: { [key: string]: JsonValue } = {}
@@ -288,11 +336,11 @@ async function parseXlsx(bytes: Uint8Array): Promise<JsonValue> {
   return workbook
 }
 
-async function parseInput(bytes: Uint8Array, format: DataFormat): Promise<JsonValue> {
-  if (format === 'xlsx') return parseXlsx(bytes)
+async function parseInput(bytes: Uint8Array, format: DataFormat, options: DataConvertOptions): Promise<JsonValue> {
+  if (format === 'xlsx') return parseXlsx(bytes, options.sheet)
   const text = decodeText(bytes).trim()
   if (!text) throw new ConversionError('This file is empty.')
-  if (format === 'csv') return parseCsv(text)
+  if (format === 'csv') return parseCsv(text, options.delimiter ?? 'auto')
   if (format === 'json') return parseJson(text)
   if (format === 'yaml') return parseYaml(text)
   return parseXml(text)
@@ -305,7 +353,7 @@ function rowsOf(value: JsonValue): { [key: string]: JsonValue }[] {
   return [{ value }]
 }
 
-async function writeCsv(value: JsonValue): Promise<string> {
+async function writeCsv(value: JsonValue, delimiter: Exclude<CsvDelimiter, 'auto'> = ','): Promise<string> {
   const rows = rowsOf(value)
   if (rows.length === 0) throw new ConversionError('There are no rows to write as CSV.')
   const { unparse } = await import('papaparse')
@@ -315,7 +363,30 @@ async function writeCsv(value: JsonValue): Promise<string> {
     for (const field of fields) record[field] = sheetCell(row[field])
     return record
   })
-  return unparse({ fields, data })
+  return unparse({ fields, data }, { delimiter })
+}
+
+function applyColumnChoice(value: JsonValue, columns: string[] | undefined): JsonValue {
+  if (!columns || columns.length === 0) return value
+  if (isRowArray(value)) return pickColumns(value, columns) as JsonValue
+  if (isRecord(value)) {
+    const entries = Object.entries(value)
+    if (entries.length > 0 && entries.every((entry) => isRowArray(entry[1]))) {
+      const workbook: { [key: string]: JsonValue } = {}
+      for (const [name, rows] of entries) workbook[name] = pickColumns(rows as { [key: string]: JsonValue }[], columns) as JsonValue
+      return workbook
+    }
+  }
+  return value
+}
+
+export function columnsOf(value: JsonValue): string[] {
+  if (isRowArray(value)) return columnOrder(value)
+  if (isRecord(value)) {
+    const first = Object.values(value).find((entry) => isRowArray(entry))
+    if (first && isRowArray(first)) return columnOrder(first)
+  }
+  return []
 }
 
 function writeJson(value: JsonValue): string {
@@ -388,8 +459,21 @@ async function writeXlsx(value: JsonValue): Promise<Uint8Array> {
   return new Uint8Array(await result.arrayBuffer())
 }
 
-export async function convertData(bytes: Uint8Array, from: DataFormat, to: DataFormat): Promise<DataResult> {
-  const value = await parseInput(bytes, from)
+export async function inspectDataColumns(
+  bytes: Uint8Array,
+  from: DataFormat,
+  options: DataConvertOptions = {},
+): Promise<string[]> {
+  return columnsOf(await parseInput(bytes, from, options))
+}
+
+export async function convertData(
+  bytes: Uint8Array,
+  from: DataFormat,
+  to: DataFormat,
+  options: DataConvertOptions = {},
+): Promise<DataResult> {
+  const value = applyColumnChoice(await parseInput(bytes, from, options), options.columns)
   if (to === 'xlsx') {
     const output = await writeXlsx(value)
     return {
@@ -401,7 +485,13 @@ export async function convertData(bytes: Uint8Array, from: DataFormat, to: DataF
   }
 
   const text =
-    to === 'csv' ? await writeCsv(value) : to === 'json' ? writeJson(value) : to === 'yaml' ? await writeYaml(value) : await writeXml(value)
+    to === 'csv'
+      ? await writeCsv(value, options.outputDelimiter ?? ',')
+      : to === 'json'
+        ? writeJson(value)
+        : to === 'yaml'
+          ? await writeYaml(value)
+          : await writeXml(value)
   return {
     bytes: encodeText(text),
     mime: mimeByFormat[to],

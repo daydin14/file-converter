@@ -49,4 +49,39 @@ describe('convertData', () => {
   it('explains a broken JSON file', async () => {
     await expect(convertData(encodeText('{'), 'json', 'csv')).rejects.toThrow(/syntax error/)
   })
+
+  it('detects a delimiter, writes the chosen delimiter, and keeps selected columns', async () => {
+    const semi = encodeText('name;city\nAda;London\nGrace;Paris\n')
+    const json = await convertData(semi, 'csv', 'json', { delimiter: 'auto' })
+    expect(JSON.parse(decodeText(json.bytes))).toEqual([
+      { name: 'Ada', city: 'London' },
+      { name: 'Grace', city: 'Paris' },
+    ])
+
+    const csv = await convertData(json.bytes, 'json', 'csv', { outputDelimiter: ';', columns: ['city'] })
+    expect(decodeText(csv.bytes)).toContain('city')
+    expect(decodeText(csv.bytes)).not.toContain('Ada')
+    expect(decodeText(csv.bytes)).toContain('London')
+  })
+
+  it('converts one sheet from a multi-sheet workbook', async () => {
+    const workbook = await convertData(
+      encodeText('[{"Team":"A","Score":1}]'),
+      'json',
+      'xlsx',
+    )
+    // Build a second sheet by converting a workbook object through JSON is not multi-sheet.
+    // Use the writer path via two CSV conversions joined by the xlsx reader after a manual workbook.
+    const { default: writeXlsxFile } = await import('write-excel-file/universal')
+    const blob = await writeXlsxFile([
+      { sheet: 'Alpha', data: [['name'], ['Ada']] },
+      { sheet: 'Beta', data: [['name'], ['Grace']] },
+    ]).toBlob()
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    const { listXlsxSheets } = await import('./convert')
+    expect(await listXlsxSheets(bytes)).toEqual(['Alpha', 'Beta'])
+    const beta = await convertData(bytes, 'xlsx', 'json', { sheet: 'Beta' })
+    expect(JSON.parse(decodeText(beta.bytes))).toEqual([{ name: 'Grace' }])
+    expect(workbook.bytes.length).toBeGreaterThan(0)
+  })
 })

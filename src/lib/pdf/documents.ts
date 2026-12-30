@@ -109,6 +109,38 @@ export async function extractPdfPages(buffer: Uint8Array, pages: number[]): Prom
   return output.save()
 }
 
+export interface PdfPageEdit {
+  pageNumber: number
+  rotation: 0 | 90 | 180 | 270
+}
+
+export function normalizeRotation(value: number): 0 | 90 | 180 | 270 {
+  const stepped = ((Math.round(value / 90) * 90) % 360 + 360) % 360
+  if (stepped === 90 || stepped === 180 || stepped === 270) return stepped
+  return 0
+}
+
+export async function exportEditedPdf(buffer: Uint8Array, pages: PdfPageEdit[]): Promise<Uint8Array> {
+  if (pages.length === 0) throw new ConversionError('Keep at least one page.')
+  const { PDFDocument, degrees } = await pdfLib()
+  const source = await loadPdf(buffer)
+  const count = source.getPageCount()
+  const output = await PDFDocument.create()
+
+  for (const edit of pages) {
+    if (edit.pageNumber < 1 || edit.pageNumber > count) {
+      throw new ConversionError(`Page ${edit.pageNumber} is not in this PDF.`)
+    }
+    const [copied] = await output.copyPages(source, [edit.pageNumber - 1])
+    if (!copied) throw new ConversionError(`Page ${edit.pageNumber} could not be copied.`)
+    const current = copied.getRotation().angle
+    copied.setRotation(degrees(normalizeRotation(current + edit.rotation)))
+    output.addPage(copied)
+  }
+
+  return output.save()
+}
+
 export async function splitPdfPages(buffer: Uint8Array, pages: number[]): Promise<Uint8Array[]> {
   const { PDFDocument } = await pdfLib()
   const source = await loadPdf(buffer)
