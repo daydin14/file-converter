@@ -23,7 +23,8 @@ import {
   type OutputImageFormat,
 } from '../lib/image/convert'
 import { exifHint } from '../lib/image/exif'
-import { presetById, sizePresets, type SizePresetId } from '../lib/image/presets'
+import { presetById, sizePresets } from '../lib/image/presets'
+import { imageDefaults } from '../lib/toolDefaults'
 import { parseTargetBytes } from '../lib/image/targetSize'
 import { LIMITS, formatBytes } from '../lib/limits'
 import { shouldAutoDownload } from '../lib/autoDownload'
@@ -40,19 +41,6 @@ const outputFormats: { value: OutputImageFormat; label: string }[] = [
 ]
 
 const lossless = new Set<OutputImageFormat>(['png', 'bmp', 'ico'])
-
-const imageDefaults = {
-  format: 'webp' as OutputImageFormat,
-  quality: 0.85,
-  maxWidth: '',
-  maxHeight: '',
-  allowUpscale: false,
-  preset: 'original' as SizePresetId | 'custom',
-  cropSquare: false,
-  removeExif: false,
-  targetSize: '',
-  targetUnit: 'KB' as 'KB' | 'MB',
-}
 
 function optionalSize(value: string): number | null {
   if (!value.trim()) return null
@@ -89,7 +77,7 @@ export function ImagePage({ compact = false, initialFiles = noFiles }: { compact
     void browserSupportsAvifEncode().then((supported) => {
       if (supported) return
       setFormats((current) => current.filter((item) => item.value !== 'avif'))
-      if (settings.format === 'avif') update({ format: 'webp' })
+      if (settings.format === 'avif') update({ format: 'jpeg' })
     })
   }, [settings.format, update])
 
@@ -315,13 +303,15 @@ export function ImagePage({ compact = false, initialFiles = noFiles }: { compact
           <ResetDefaults onReset={reset} />
         </div>
       </div>
-      <DropZone
-        compact={compact}
-        accept={imageAccept}
-        title="Drop images here, or browse"
-        hint={`Up to ${LIMITS.image.maxFiles} files, ${formatBytes(LIMITS.image.maxFileBytes)} each. PNG, JPG, WebP, GIF, AVIF, HEIC, HEIF, BMP, and ICO. HEIC and HEIF are input only. GIF files are imported as a single still frame.`}
-        onFiles={addFiles}
-      />
+      {compact ? null : (
+        <DropZone
+          compact={compact}
+          accept={imageAccept}
+          title="Drop images here, or browse"
+          hint={`Up to ${LIMITS.image.maxFiles} files, ${formatBytes(LIMITS.image.maxFileBytes)} each. PNG, JPG, WebP, GIF, AVIF, HEIC, HEIF, BMP, and ICO. HEIC and HEIF are input only. GIF files are imported as a single still frame.`}
+          onFiles={addFiles}
+        />
+      )}
       <Notice message={queue.notice} />
       <ToolActions
         compact={compact}

@@ -129,13 +129,15 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
       <p className="text-sm leading-6 text-base-content/75">
         Reorder pages, rotate them in 90-degree steps, or delete a page. Export copies the kept pages into a new PDF.
       </p>
-      <DropZone
-        compact={compact}
-        accept=".pdf,application/pdf"
-        title="Drop one PDF to edit pages"
-        hint={`One file, up to ${formatBytes(LIMITS.pdf.maxFileBytes)}.`}
-        onFiles={addFiles}
-      />
+      {compact ? null : (
+        <DropZone
+          compact={compact}
+          accept=".pdf,application/pdf"
+          title="Drop one PDF to edit pages"
+          hint={`One file, up to ${formatBytes(LIMITS.pdf.maxFileBytes)}.`}
+          onFiles={addFiles}
+        />
+      )}
       <Notice message={message ?? queue.notice} />
       {busy ? (
         <div className="flex flex-col gap-2" aria-live="polite">
