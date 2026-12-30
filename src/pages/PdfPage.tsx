@@ -8,24 +8,39 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const modes = [
   { id: 'images', label: 'Images to PDF' },
+  { id: 'render', label: 'PDF to images' },
   { id: 'merge', label: 'Merge' },
-  { id: 'split', label: 'Split' },
-  { id: 'render', label: 'Pages to images' },
+  { id: 'split', label: 'Extract pages' },
 ] as const
 
-type PdfMode = (typeof modes)[number]['id']
+export type PdfMode = (typeof modes)[number]['id']
 
-export function PdfPage() {
-  useDocumentTitle('PDF · File Converter')
-  const [mode, setMode] = useState<PdfMode>('images')
+const noFiles: File[] = []
+
+export function PdfPage({
+  compact = false,
+  initialMode,
+  initialFiles = noFiles,
+}: {
+  compact?: boolean
+  initialMode?: PdfMode
+  initialFiles?: File[]
+}) {
+  useDocumentTitle(compact ? "Dave's File Converter" : 'PDF · File Converter')
+  const [mode, setMode] = useState<PdfMode>(initialMode ?? 'images')
+  const [files] = useState<File[]>(initialFiles)
+
+  const pdfFiles = mode === 'images' ? [] : files
 
   return (
-    <div className="flex flex-col gap-6">
-      <ToolHeader
-        eyebrow="PDF"
-        title="Build, merge, split, and export pages."
-        description="Everything stays in the tab. Password-protected PDFs are skipped. Pages are copied as they are; forms and attachments are not a focus of this tool."
-      />
+    <div className={`flex flex-col ${compact ? 'gap-3' : 'gap-6'}`}>
+      {compact ? null : (
+        <ToolHeader
+          eyebrow="PDF"
+          title="Build, convert, merge, and extract pages."
+          description="Everything stays in the tab. Password-protected PDFs are skipped. Pages are copied as they are; forms and attachments are not a focus of this tool."
+        />
+      )}
       <div role="tablist" aria-label="PDF tools" className="tabs tabs-box w-full flex-wrap">
         {modes.map((item) => (
           <button
@@ -46,12 +61,12 @@ export function PdfPage() {
         role="tabpanel"
         id={`pdf-panel-${mode}`}
         aria-labelledby={`pdf-tab-${mode}`}
-        className="rounded-box border border-base-300 bg-base-100/70 p-4"
+        className={compact ? '' : 'rounded-box border border-base-300 bg-base-100/70 p-4'}
       >
-        {mode === 'images' ? <ImagesToPdfPanel /> : null}
-        {mode === 'merge' ? <MergePdfPanel /> : null}
-        {mode === 'split' ? <SplitPdfPanel /> : null}
-        {mode === 'render' ? <PdfToImagesPanel /> : null}
+        {mode === 'images' ? <ImagesToPdfPanel compact={compact} /> : null}
+        {mode === 'render' ? <PdfToImagesPanel compact={compact} initialFiles={pdfFiles} /> : null}
+        {mode === 'merge' ? <MergePdfPanel compact={compact} initialFiles={pdfFiles} /> : null}
+        {mode === 'split' ? <SplitPdfPanel compact={compact} initialFiles={pdfFiles} /> : null}
       </section>
     </div>
   )
