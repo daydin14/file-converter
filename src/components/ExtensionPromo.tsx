@@ -57,10 +57,12 @@ export function ExtensionPromo() {
               )
             })}
           </ul>
-          <a className="btn btn-primary mt-5" href={chromeExtensionHref()} target="_blank" rel="noreferrer noopener">
-            <FiDownload aria-hidden="true" />
-            {storeReady ? 'Add to Chrome' : 'Download for Chrome'}
-          </a>
+          <div className="aura aura-glow aura-sm mt-5 text-primary">
+            <a className="btn btn-primary" href={chromeExtensionHref()} target="_blank" rel="noreferrer noopener">
+              <FiDownload aria-hidden="true" />
+              {storeReady ? 'Add to Chrome' : 'Download for Chrome'}
+            </a>
+          </div>
           {storeReady ? null : (
             <div className="mt-3 flex flex-col gap-2">
               <p className="text-sm text-base-content/70">Chrome Web Store listing coming soon.</p>

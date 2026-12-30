@@ -449,4 +449,10 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  .aura,
+  .aura::before,
+  .aura::after {
+    animation: none !important;
+  }
 }
