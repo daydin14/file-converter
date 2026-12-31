@@ -1,10 +1,15 @@
-import { FiDownload, FiShield, FiSidebar, FiTool } from 'react-icons/fi'
+import { FiDownload, FiGithub, FiShield, FiSidebar, FiTool } from 'react-icons/fi'
 import { SiGooglechrome } from 'react-icons/si'
 import sidePanelShot from '../assets/side-panel.webp'
-import { chromeExtensionHref, chromeExtensionUserCount, chromeWebStoreUrl } from '../config/extension'
+import {
+  chromeExtensionHref,
+  chromeExtensionReleasesUrl,
+  chromeExtensionUserCount,
+  chromeWebStoreUrl,
+} from '../config/extension'
 
 const installSteps = [
-  { title: 'Download', text: 'Get the zip from the latest GitHub Release.' },
+  { title: 'Download', text: 'Get file-converter-extension-<version>.zip from the latest GitHub Release.' },
   { title: 'Unzip', text: 'Extract the downloaded zip file.' },
   { title: 'Open extensions', text: 'Go to chrome://extensions.' },
   { title: 'Developer mode', text: 'Turn on Developer mode.' },
@@ -92,6 +97,15 @@ export function ExtensionPromo() {
             {storeReady ? 'Advanced: install manually with Load unpacked' : 'How to install'}
           </summary>
             <div className="collapse-content">
+              <a
+                className="btn btn-outline btn-sm mt-2"
+                href={chromeExtensionReleasesUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <FiGithub aria-hidden="true" />
+                Download from GitHub
+              </a>
               <ol className="steps steps-vertical w-full pt-2 lg:steps-horizontal">
                 {installSteps.map((step) => (
                   <li key={step.title} className="step step-primary">
