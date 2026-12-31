@@ -1,10 +1,15 @@
-import { FiDownload, FiShield, FiSidebar, FiTool } from 'react-icons/fi'
+import { FiDownload, FiGithub, FiShield, FiSidebar, FiTool } from 'react-icons/fi'
 import { SiGooglechrome } from 'react-icons/si'
 import sidePanelShot from '../assets/side-panel.webp'
-import { chromeExtensionHref, chromeExtensionUserCount, chromeWebStoreUrl } from '../config/extension'
+import {
+  chromeExtensionHref,
+  chromeExtensionReleasesUrl,
+  chromeExtensionUserCount,
+  chromeWebStoreUrl,
+} from '../config/extension'
 
 const installSteps = [
-  { title: 'Download', text: 'Get the zip from the latest GitHub Release.' },
+  { title: 'Download', text: 'Get file-converter-extension-<version>.zip from the latest GitHub Release.' },
   { title: 'Unzip', text: 'Extract the downloaded zip file.' },
   { title: 'Open extensions', text: 'Go to chrome://extensions.' },
   { title: 'Developer mode', text: 'Turn on Developer mode.' },
@@ -87,10 +92,20 @@ export function ExtensionPromo() {
           </div>
         </div>
 
-        {storeReady ? null : (
-          <details className="collapse collapse-arrow w-full border border-base-300 bg-base-200/70">
-            <summary className="collapse-title min-h-0 py-3 text-sm font-medium">How to install</summary>
+        <details className="collapse collapse-arrow w-full border border-base-300 bg-base-200/70">
+          <summary className="collapse-title min-h-0 py-3 text-sm font-medium">
+            {storeReady ? 'Advanced: install manually with Load unpacked' : 'How to install'}
+          </summary>
             <div className="collapse-content">
+              <a
+                className="btn btn-outline btn-sm mt-2"
+                href={chromeExtensionReleasesUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <FiGithub aria-hidden="true" />
+                Download from GitHub
+              </a>
               <ol className="steps steps-vertical w-full pt-2 lg:steps-horizontal">
                 {installSteps.map((step) => (
                   <li key={step.title} className="step step-primary">
@@ -103,7 +118,6 @@ export function ExtensionPromo() {
               </ol>
             </div>
           </details>
-        )}
       </div>
     </section>
   )
