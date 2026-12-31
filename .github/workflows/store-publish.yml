@@ -1,0 +1,45 @@
+name: Publish to Chrome Web Store
+
+# Run this by hand to upload and submit the current package.json version
+# to the Chrome Web Store again, for example after a failed store upload.
+# It does not create a tag or a GitHub release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extension-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the package version
+        id: version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:extension
+      - name: Check the built manifest version
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          manifest_version=$(node -p "require('./dist-extension/manifest.json').version")
+          if [ "$manifest_version" != "$version" ]; then
+            echo "Manifest version ${manifest_version} does not match package.json ${version}"
+            exit 1
+          fi
+      - name: Upload and submit to the Chrome Web Store
+        env:
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_ZIP: file-converter-extension-${{ steps.version.outputs.version }}.zip
+        run: node scripts/publish-chrome-web-store.mjs
