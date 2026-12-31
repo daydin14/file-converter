@@ -12,6 +12,12 @@ if (!zipPath || !publisherId || !extensionId || !keyJson) {
   fail('Chrome Web Store publish is missing the zip path, publisher ID, extension ID, or service account key.')
 }
 
+class StoreError extends Error {
+  constructor(status, message) {
+    super(`Chrome Web Store request failed (${status}): ${message}`)
+  }
+}
+
 const itemPath = `publishers/${publisherId}/items/${extensionId}`
 
 try {
@@ -162,8 +168,3 @@ function fail(message) {
   process.exit(1)
 }
 
-class StoreError extends Error {
-  constructor(status, message) {
-    super(`Chrome Web Store request failed (${status}): ${message}`)
-  }
-}
