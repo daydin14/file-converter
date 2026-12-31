@@ -8,6 +8,8 @@
 
 Convert images, PDFs, and spreadsheets in the browser. Files stay on the device: nothing is uploaded, and there is no server or paid API.
 
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/daves-file-converter/knijbfibcfjekbocgemcdddilpjhmfgl)**
+
 ## Features
 
 - Images: convert from PNG, JPG, WebP, AVIF, GIF, HEIC/HEIF, BMP, and ICO. Save as PNG, JPG, WebP, AVIF (when the browser can encode it), BMP, and ICO, with optional resize and quality. GIF files are read as a still frame. HEIC and HEIF are input only.
@@ -101,7 +103,7 @@ This is a one-time setup. After it is done, bumping the version and merging to `
 
 Until that secret exists, the release workflow still publishes the GitHub Release and skips the store upload with a notice. If the store rejects an upload because a submission is already pending review, the workflow reports that and leaves the GitHub Release in place.
 
-After the Web Store listing exists, set `chromeWebStoreUrl` in [`src/config/extension.ts`](src/config/extension.ts) so the website button points at the listing instead of the releases page.
+`chromeWebStoreUrl` in [`src/config/extension.ts`](src/config/extension.ts) is set to the published listing, so the website buttons point at the Chrome Web Store instead of the releases page.
 
 ## GitHub Pages
 

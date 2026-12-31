@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { FiDownload, FiGithub, FiMoon, FiSettings, FiSun } from 'react-icons/fi'
 import { NavLink, Outlet } from 'react-router'
 import { useTheme } from '../hooks/useTheme'
+import { chromeExtensionHref, chromeWebStoreUrl } from '../config/extension'
 import { PrivacyNote } from './PrivacyNote'
 
 const links = [
@@ -10,6 +11,10 @@ const links = [
   { to: '/pdf', label: 'PDF', end: false },
   { to: '/data', label: 'Data', end: false },
 ]
+
+const extensionLinkProps = chromeWebStoreUrl
+  ? { href: chromeExtensionHref(), target: '_blank', rel: 'noreferrer noopener' }
+  : { href: `${import.meta.env.BASE_URL}#chrome-extension` }
 
 function linkClass({ isActive }: { isActive: boolean }) {
   return `btn btn-ghost btn-sm ${isActive ? 'btn-active' : ''}`
@@ -65,7 +70,7 @@ export function Layout() {
               <>
                 <span className="aura aura-google aura-sm inline-flex h-fit w-fit sm:hidden">
                   <a
-                    href={`${import.meta.env.BASE_URL}#chrome-extension`}
+                    {...extensionLinkProps}
                     className="btn btn-sm btn-square border border-base-300 bg-base-100 text-base-content"
                     aria-label="Get the extension"
                   >
@@ -74,7 +79,7 @@ export function Layout() {
                 </span>
                 <span className="aura aura-google aura-sm hidden h-fit w-fit sm:inline-flex">
                   <a
-                    href={`${import.meta.env.BASE_URL}#chrome-extension`}
+                    {...extensionLinkProps}
                     className="btn btn-sm border border-base-300 bg-base-100 text-base-content"
                   >
                     Get the extension

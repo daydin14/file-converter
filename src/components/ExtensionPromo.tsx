@@ -87,9 +87,10 @@ export function ExtensionPromo() {
           </div>
         </div>
 
-        {storeReady ? null : (
-          <details className="collapse collapse-arrow w-full border border-base-300 bg-base-200/70">
-            <summary className="collapse-title min-h-0 py-3 text-sm font-medium">How to install</summary>
+        <details className="collapse collapse-arrow w-full border border-base-300 bg-base-200/70">
+          <summary className="collapse-title min-h-0 py-3 text-sm font-medium">
+            {storeReady ? 'Advanced: install manually with Load unpacked' : 'How to install'}
+          </summary>
             <div className="collapse-content">
               <ol className="steps steps-vertical w-full pt-2 lg:steps-horizontal">
                 {installSteps.map((step) => (
@@ -103,7 +104,6 @@ export function ExtensionPromo() {
               </ol>
             </div>
           </details>
-        )}
       </div>
     </section>
   )
