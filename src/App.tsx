@@ -1,6 +1,8 @@
-import { lazy, Suspense, useMemo, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
 import { Layout } from './components/Layout'
+import { Notice } from './components/Notice'
+import { usePendingImage } from './extension/usePendingImage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
@@ -60,7 +62,22 @@ function routedFiles(state: unknown): File[] {
 function ImageRoute() {
   const location = useLocation()
   const files = useMemo(() => routedFiles(location.state), [location.state])
-  return <ImagePage initialFiles={files} />
+  const [contextFile, setContextFile] = useState<{ file: File; key: number } | null>(null)
+  const [contextMessage, setContextMessage] = useState<string | null>(null)
+  const openContextImage = useCallback((file: File) => {
+    setContextMessage(null)
+    setContextFile((current) => ({ file, key: (current?.key ?? 0) + 1 }))
+  }, [])
+  usePendingImage(openContextImage, setContextMessage, false)
+  return (
+    <>
+      <Notice message={contextMessage} />
+      <ImagePage
+        key={contextFile ? `context-${contextFile.key}` : 'route'}
+        initialFiles={contextFile ? [contextFile.file] : files}
+      />
+    </>
+  )
 }
 
 function DataRoute() {

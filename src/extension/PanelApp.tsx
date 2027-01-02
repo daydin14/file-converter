@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { FiExternalLink, FiMoon, FiSettings, FiSun } from 'react-icons/fi'
+import { Notice } from '../components/Notice'
 import { SettingsView } from '../components/SettingsView'
 import { UniversalDrop } from '../components/UniversalDrop'
 import { useTheme } from '../hooks/useTheme'
@@ -9,6 +10,7 @@ import { DataTool } from './DataTool'
 import { ImageTool } from './ImageTool'
 import { PanelToolProvider } from './PanelToolProvider'
 import { usePanelTool } from './usePanelTool'
+import { usePendingImage } from './usePendingImage'
 import { PdfTool } from './PdfTool'
 
 const tools = [
@@ -27,6 +29,7 @@ export function PanelApp() {
   const [routeKey, setRouteKey] = useState(0)
   const [toolFiles, setToolFiles] = useState<File[]>([])
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [contextMessage, setContextMessage] = useState<string | null>(null)
 
   const openRoute = useCallback((next: ToolId, files: File[], mode?: 'render') => {
     setPdfMode(next === 'pdf' ? (mode ?? 'render') : undefined)
@@ -35,6 +38,21 @@ export function PanelApp() {
     setTool(next)
     setRouteKey((value) => value + 1)
   }, [])
+
+  const openContextImage = useCallback(
+    (file: File) => {
+      setContextMessage(null)
+      setSettingsOpen(false)
+      openRoute('images', [file])
+    },
+    [openRoute],
+  )
+  const contextImageFailed = useCallback((message: string) => {
+    setSettingsOpen(false)
+    setTool('images')
+    setContextMessage(message)
+  }, [])
+  usePendingImage(openContextImage, contextImageFailed, true)
 
   return (
     <PanelToolProvider>
@@ -91,6 +109,7 @@ export function PanelApp() {
           <SettingsView compact />
         ) : (
           <>
+        <Notice message={contextMessage} />
         <PanelRoutes
           tool={tool}
           pdfMode={pdfMode}
