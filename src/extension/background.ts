@@ -3,7 +3,7 @@ import {
   parseCustomIconColors,
 } from '../lib/customIconColors'
 import { renderCustomIcon } from '../lib/customIconRender'
-import { createContextMenu, handleContextMenuClick } from './contextMenu'
+import { createContextMenu, handleContextMenuClick, syncIconMenu } from './contextMenu'
 import { parseToolbarIcon, toolbarIconStorageKey } from '../lib/toolbarIcon'
 
 const panelBehavior = { openPanelOnActionClick: true }
@@ -41,7 +41,7 @@ function startExtension(): void {
 
 chrome.runtime.onInstalled.addListener(() => {
   startExtension()
-  createContextMenu()
+  void createContextMenu()
 })
 chrome.contextMenus.onClicked.addListener(handleContextMenuClick)
 chrome.runtime.onStartup.addListener(startExtension)
@@ -49,5 +49,6 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && (changes[toolbarIconStorageKey] || changes[customIconColorsStorageKey])) {
     void applyToolbarIcon()
   }
+  if (area === 'local' && changes[toolbarIconStorageKey]) syncIconMenu(changes[toolbarIconStorageKey].newValue)
 })
 startExtension()

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from 'react'
-import { Route, Routes, useLocation } from 'react-router'
+import { Route, Routes, useLocation, useNavigate } from 'react-router'
+import { routeDroppedFiles } from './lib/routeFiles'
 import { Layout } from './components/Layout'
 import { Notice } from './components/Notice'
 import { usePendingImage } from './extension/usePendingImage'
@@ -13,6 +14,8 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => 
 
 export default function App() {
   return (
+    <>
+    <ExtensionPendingFiles />
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
@@ -51,6 +54,7 @@ export default function App() {
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
+    </>
   )
 }
 
@@ -62,28 +66,41 @@ function routedFiles(state: unknown): File[] {
 function ImageRoute() {
   const location = useLocation()
   const files = useMemo(() => routedFiles(location.state), [location.state])
-  const [contextFile, setContextFile] = useState<{ file: File; key: number } | null>(null)
-  const [contextMessage, setContextMessage] = useState<string | null>(null)
-  const openContextImage = useCallback((file: File) => {
-    setContextMessage(null)
-    setContextFile((current) => ({ file, key: (current?.key ?? 0) + 1 }))
-  }, [])
-  usePendingImage(openContextImage, setContextMessage, false)
+  return <ImagePage key={location.key} initialFiles={files} />
+}
+
+// Extension full app: opens a file sent from a right-click menu in the matching tool.
+function ExtensionPendingFiles() {
+  const navigate = useNavigate()
+  const [message, setMessage] = useState<string | null>(null)
+  const openFile = useCallback(
+    (file: File) => {
+      const route = routeDroppedFiles([file])
+      if (!route.ok) {
+        setMessage(route.message)
+        return
+      }
+      setMessage(null)
+      void navigate(`/${route.tool}`, { state: { files: [file], pdfMode: route.pdfMode } })
+    },
+    [navigate],
+  )
+  usePendingImage(openFile, setMessage, false)
+  if (!message) return null
   return (
-    <>
-      <Notice message={contextMessage} />
-      <ImagePage
-        key={contextFile ? `context-${contextFile.key}` : 'route'}
-        initialFiles={contextFile ? [contextFile.file] : files}
-      />
-    </>
+    <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-xl">
+      <Notice message={message} />
+      <button type="button" className="btn btn-sm btn-ghost mt-1" onClick={() => setMessage(null)}>
+        Dismiss
+      </button>
+    </div>
   )
 }
 
 function DataRoute() {
   const location = useLocation()
   const files = useMemo(() => routedFiles(location.state), [location.state])
-  return <DataPage initialFiles={files} />
+  return <DataPage key={location.key} initialFiles={files} />
 }
 
 function PdfRoute() {

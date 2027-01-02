@@ -15,6 +15,7 @@ export default defineConfig({
       input: {
         extension: 'extension.html',
         panel: 'panel.html',
+        offscreen: 'offscreen.html',
         background: 'src/extension/background.ts',
       },
       output: {

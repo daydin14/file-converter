@@ -23,7 +23,7 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "permissions": ["sidePanel", "storage", "contextMenus", "activeTab"],
+  "permissions": ["sidePanel", "storage", "contextMenus", "activeTab", "scripting", "offscreen"],
   "commands": {
     "_execute_action": {
       "suggested_key": {

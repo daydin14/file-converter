@@ -4,15 +4,25 @@ import { formatBytes, LIMITS } from './limits'
 export const contextMenuId = 'convert-image'
 export const pendingImageKey = 'file-converter-pending-image'
 export const pendingImageMaxAgeMs = 2 * 60 * 1000
+export const pendingNoticeKey = 'file-converter-pending-notice'
+
+export type PendingKind = 'image' | 'file'
 
 export interface PendingImage {
   id: string
   srcUrl: string
   pageUrl?: string
   createdAt: number
+  kind?: PendingKind
 }
 
-const extensionsByType: Record<string, string> = {
+export interface PendingNotice {
+  id: string
+  message: string
+  createdAt: number
+}
+
+export const extensionsByType: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
   'image/jpg': 'jpg',
@@ -41,8 +51,30 @@ const typesByExtension: Record<string, string> = {
   svg: 'image/svg+xml',
 }
 
-export function createPendingImage(srcUrl: string, pageUrl: string | undefined, now = Date.now()): PendingImage {
-  return { id: `${now}-${Math.random().toString(36).slice(2, 8)}`, srcUrl, pageUrl, createdAt: now }
+function pendingId(now: number): string {
+  return `${now}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+export function createPendingImage(
+  srcUrl: string,
+  pageUrl: string | undefined,
+  now = Date.now(),
+  kind: PendingKind = 'image',
+): PendingImage {
+  return { id: pendingId(now), srcUrl, pageUrl, createdAt: now, kind }
+}
+
+export function createPendingNotice(message: string, now = Date.now()): PendingNotice {
+  return { id: pendingId(now), message, createdAt: now }
+}
+
+export function parsePendingNotice(value: unknown, now = Date.now()): PendingNotice | null {
+  if (!value || typeof value !== 'object') return null
+  const record = value as Record<string, unknown>
+  if (typeof record.id !== 'string' || typeof record.message !== 'string' || typeof record.createdAt !== 'number') return null
+  const age = now - record.createdAt
+  if (!record.message.trim() || age < -5000 || age > pendingImageMaxAgeMs) return null
+  return { id: record.id, message: record.message, createdAt: record.createdAt }
 }
 
 export function parsePendingImage(value: unknown, now = Date.now()): PendingImage | null {
@@ -57,10 +89,11 @@ export function parsePendingImage(value: unknown, now = Date.now()): PendingImag
     srcUrl: record.srcUrl,
     pageUrl: typeof record.pageUrl === 'string' ? record.pageUrl : undefined,
     createdAt: record.createdAt,
+    kind: record.kind === 'file' ? 'file' : 'image',
   }
 }
 
-function baseType(type: string): string {
+export function baseType(type: string): string {
   return type.split(';')[0]?.trim().toLowerCase() ?? ''
 }
 

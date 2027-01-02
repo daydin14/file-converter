@@ -11,6 +11,7 @@ import { ImageTool } from './ImageTool'
 import { PanelToolProvider } from './PanelToolProvider'
 import { usePanelTool } from './usePanelTool'
 import { usePendingImage } from './usePendingImage'
+import { routeDroppedFiles } from '../lib/routeFiles'
 import { PdfTool } from './PdfTool'
 
 const tools = [
@@ -41,15 +42,20 @@ export function PanelApp() {
 
   const openContextImage = useCallback(
     (file: File) => {
-      setContextMessage(null)
       setSettingsOpen(false)
-      openRoute('images', [file])
+      const route = routeDroppedFiles([file])
+      if (!route.ok) {
+        setTool('images')
+        setContextMessage(route.message)
+        return
+      }
+      setContextMessage(null)
+      openRoute(route.tool, [file], route.pdfMode)
     },
     [openRoute],
   )
   const contextImageFailed = useCallback((message: string) => {
     setSettingsOpen(false)
-    setTool('images')
     setContextMessage(message)
   }, [])
   usePendingImage(openContextImage, contextImageFailed, true)
@@ -91,6 +97,7 @@ export function PanelApp() {
               className={`tab flex-1 ${tool === item.id ? 'tab-active' : ''}`}
               aria-selected={tool === item.id}
               onClick={() => {
+                setContextMessage(null)
                 setPdfMode(undefined)
                 setPdfFiles([])
                 setToolFiles([])
