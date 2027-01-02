@@ -138,3 +138,7 @@ extension/        Manifest V3 service worker, theme bootstrap, and icons
 ```
 
 Spreadsheets use [`read-excel-file`](https://www.npmjs.com/package/read-excel-file) and [`write-excel-file`](https://www.npmjs.com/package/write-excel-file). CSV uses Papa Parse, YAML uses js-yaml, and XML uses fast-xml-parser. ZIP downloads use fflate.
+
+## Credits
+
+Icons by [kerismaker](https://www.flaticon.com/authors/kerismaker) from [Flaticon](https://www.flaticon.com/free-icon/convert_7515562).

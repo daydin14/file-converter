@@ -111,6 +111,26 @@ export function PanelApp() {
           Open full app
           <FiExternalLink aria-hidden="true" />
         </button>
+        <p className="mt-2 text-center text-[11px] leading-4 text-base-content/60">
+          Icons by{' '}
+          <a
+            className="link link-hover"
+            href="https://www.flaticon.com/authors/kerismaker"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            kerismaker
+          </a>{' '}
+          from{' '}
+          <a
+            className="link link-hover"
+            href="https://www.flaticon.com/free-icon/convert_7515562"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Flaticon
+          </a>
+        </p>
       </footer>
     </div>
     </PanelToolProvider>

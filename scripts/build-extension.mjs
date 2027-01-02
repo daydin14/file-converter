@@ -23,7 +23,9 @@ const manifest = JSON.parse(readFileSync(join(root, 'extension/manifest.json'), 
 manifest.version = pkg.version
 writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
 
-cpSync(join(root, 'extension/background.js'), join(outDir, 'background.js'))
+if (!existsSync(join(outDir, 'background.js'))) {
+  throw new Error('Extension build did not produce background.js')
+}
 cpSync(join(root, 'extension/theme.js'), join(outDir, 'theme.js'))
 mkdirSync(join(outDir, 'icons'), { recursive: true })
 cpSync(join(root, 'extension/icons'), join(outDir, 'icons'), { recursive: true })

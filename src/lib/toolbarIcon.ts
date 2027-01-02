@@ -1,4 +1,4 @@
-export const toolbarIconChoices = ['default', 'light', 'dark'] as const
+export const toolbarIconChoices = ['default', 'light', 'dark', 'custom'] as const
 
 export type ToolbarIconChoice = (typeof toolbarIconChoices)[number]
 
@@ -7,7 +7,7 @@ export const toolbarIconStorageKey = 'toolbarIcon'
 export const toolbarIconSizes = [16, 32, 48, 128] as const
 
 export function parseToolbarIcon(value: unknown): ToolbarIconChoice {
-  return value === 'light' || value === 'dark' ? value : 'default'
+  return value === 'light' || value === 'dark' || value === 'custom' ? value : 'default'
 }
 
 export function toolbarIconFile(choice: ToolbarIconChoice, size: (typeof toolbarIconSizes)[number]): string {

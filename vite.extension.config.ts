@@ -15,6 +15,11 @@ export default defineConfig({
       input: {
         extension: 'extension.html',
         panel: 'panel.html',
+        background: 'src/extension/background.ts',
+      },
+      output: {
+        // The manifest loads background.js from the package root.
+        entryFileNames: (chunk) => (chunk.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js'),
       },
     },
   },
