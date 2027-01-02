@@ -120,6 +120,26 @@ export function Layout() {
             © {year}
           </p>
           <PrivacyNote compact />
+          <p className="text-xs text-base-content/60">
+            Icons by{' '}
+            <a
+              className="link link-hover"
+              href="https://www.flaticon.com/authors/kerismaker"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              kerismaker
+            </a>{' '}
+            from{' '}
+            <a
+              className="link link-hover"
+              href="https://www.flaticon.com/free-icon/convert_7515562"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Flaticon
+            </a>
+          </p>
           <a
             className="link link-hover inline-flex items-center gap-1"
             href="https://github.com/daydin14/file-converter"
@@ -137,10 +157,13 @@ export function Layout() {
 
 function Mark() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 32 32" className="size-8 text-primary">
-      <rect x="5" y="6" width="16" height="20" rx="3" fill="currentColor" opacity="0.25" />
-      <rect x="11" y="4" width="16" height="20" rx="3" fill="none" stroke="currentColor" strokeWidth="1.7" />
-      <path d="M16 11h6M16 15h6M16 19h4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-    </svg>
+    <img
+      aria-hidden="true"
+      src={`${import.meta.env.BASE_URL}icons/icon-192.png`}
+      alt=""
+      width={32}
+      height={32}
+      className="size-8"
+    />
   )
 }
