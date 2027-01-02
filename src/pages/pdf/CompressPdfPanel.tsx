@@ -13,12 +13,19 @@ import { errorMessage } from '../../lib/errors'
 import { replaceExtension } from '../../lib/filenames'
 import { clampQuality } from '../../lib/image/geometry'
 import { formatBytes, LIMITS } from '../../lib/limits'
-import { compressPdf, compressedPdfBlob } from '../../lib/pdf/compress'
+import { cleanupPdf, compressPdf, compressedPdfBlob, keepSmaller, type PdfCompressMethod } from '../../lib/pdf/compress'
+import { SavedPresets } from '../../components/SavedPresets'
 import { saveOutputs } from '../../lib/saveOutputs'
 import { sizeChangeText } from '../../lib/sizeChange'
 import { rejectPdf } from './usePdfDetails'
 
-const defaults = { quality: 0.7, dpi: 120 }
+const defaults = { method: 'images' as PdfCompressMethod, quality: 0.7, dpi: 120 }
+const presetFields = ['method', 'quality', 'dpi'] as const
+
+function describePreset(value: Partial<typeof defaults>): string {
+  if (value.method === 'lossless') return 'Lossless cleanup'
+  return `JPEG ${Math.round((value.quality ?? defaults.quality) * 100)}%, ${value.dpi ?? defaults.dpi} DPI`
+}
 const noFiles: File[] = []
 
 export function CompressPdfPanel({ compact = false, initialFiles = noFiles }: { compact?: boolean; initialFiles?: File[] }) {
@@ -45,18 +52,28 @@ export function CompressPdfPanel({ compact = false, initialFiles = noFiles }: { 
       queue.update(item.id, { status: 'working', message: null, output: null, progress: null })
       try {
         const bytes = new Uint8Array(await item.file.arrayBuffer())
-        const output = await compressPdf(bytes, { quality: clampQuality(settings.quality), dpi: settings.dpi }, (done, total) => {
-          queue.update(item.id, { progress: { value: done, max: total, label: `Page ${done} of ${total}` } })
-        })
-        const blob = compressedPdfBlob(output)
+        const output =
+          settings.method === 'lossless'
+            ? await cleanupPdf(bytes)
+            : await compressPdf(bytes, { quality: clampQuality(settings.quality), dpi: settings.dpi }, (done, total) => {
+                queue.update(item.id, { progress: { value: done, max: total, label: `Page ${done} of ${total}` } })
+              })
+        const compressed = compressedPdfBlob(output)
+        const keep = keepSmaller(item.size, compressed.size)
+        const blob = keep === 'output' ? compressed : item.file
         queue.update(item.id, {
           status: 'done',
           progress: null,
-          message: null,
-          detail: `${formatBytes(item.size)} → ${formatBytes(blob.size)}. ${sizeChangeText(item.size, blob.size)}`,
+          message:
+            keep === 'original'
+              ? `The compressed copy came out at ${formatBytes(compressed.size)}, which is not smaller, so the original is kept.${
+                  settings.method === 'lossless' ? ' Try the image method for a bigger cut.' : ' Try a lower quality or DPI.'
+                }`
+              : null,
+          detail: sizeChangeText(item.size, blob.size),
           output: {
             blob,
-            filename: replaceExtension(item.name, 'pdf').replace(/\.pdf$/i, '-compressed.pdf'),
+            filename: keep === 'output' ? replaceExtension(item.name, 'pdf').replace(/\.pdf$/i, '-compressed.pdf') : item.name,
             previewUrl: null,
           },
         })
@@ -69,9 +86,41 @@ export function CompressPdfPanel({ compact = false, initialFiles = noFiles }: { 
 
   return (
     <div className={`flex flex-col ${compact ? 'gap-3' : 'gap-4'}`}>
-      <p className="text-sm leading-6 text-base-content/75">
-        Compress turns each page into a JPEG image and builds a new PDF. Text will not be selectable, and links or form fields are not kept.
-      </p>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-semibold">Method</legend>
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            className="radio radio-primary mt-0.5"
+            type="radio"
+            name="compress-method"
+            checked={settings.method !== 'lossless'}
+            onChange={() => update({ method: 'images' })}
+          />
+          <span>
+            <span className="font-medium">Smallest file (pages as images)</span>
+            <span className="block text-base-content/70">
+              Turns each page into a JPEG and builds a new PDF. Text will not be selectable, and links or form fields are not kept.
+            </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            className="radio radio-primary mt-0.5"
+            type="radio"
+            name="compress-method"
+            checked={settings.method === 'lossless'}
+            onChange={() => update({ method: 'lossless' })}
+          />
+          <span>
+            <span className="font-medium">Lossless cleanup</span>
+            <span className="block text-base-content/70">
+              Keeps text selectable and pages sharp. Drops unused data and packs the file tighter. Savings are usually smaller, and
+              bookmarks, form fields, and attachments are not kept.
+            </span>
+          </span>
+        </label>
+      </fieldset>
+      {settings.method === 'lossless' ? null : (
       <div className={`grid gap-3 ${compact ? '' : 'sm:grid-cols-2'}`}>
         <Field id="compress-quality" label={`JPEG quality, ${Math.round(settings.quality * 100)}%`}>
           <input
@@ -93,11 +142,23 @@ export function CompressPdfPanel({ compact = false, initialFiles = noFiles }: { 
             onChange={(event) => update({ dpi: Number(event.target.value) })}
           >
             <option value={72}>72 DPI</option>
+            <option value={96}>96 DPI</option>
             <option value={120}>120 DPI</option>
             <option value={150}>150 DPI</option>
           </select>
         </Field>
       </div>
+      )}
+      <p className="text-xs text-base-content/70">If a compressed copy is not smaller, the original file is kept.</p>
+      <SavedPresets
+        tool="pdf-compress"
+        compact={compact}
+        defaults={defaults}
+        fields={presetFields}
+        settings={settings}
+        onApply={update}
+        describe={describePreset}
+      />
       <ResetDefaults onReset={reset} />
       {compact ? null : (
         <DropZone

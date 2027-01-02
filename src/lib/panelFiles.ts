@@ -1,5 +1,6 @@
 import { fileKind, routeDroppedFiles, type RouteResult, type RoutableFile } from './routeFiles'
 import type { PdfMode } from '../pages/PdfPage'
+import { defaultPdfMode } from './toolDefaults'
 
 export type PanelToolId = 'images' | 'pdf' | 'data'
 
@@ -14,7 +15,7 @@ export interface PanelFileTarget {
 
 const pdfAccept = '.pdf,application/pdf'
 
-export function panelTargetFor(tool: PanelToolId, pdfMode: PdfMode = 'images'): PanelFileTarget {
+export function panelTargetFor(tool: PanelToolId, pdfMode: PdfMode = defaultPdfMode): PanelFileTarget {
   if (tool === 'images') {
     return {
       tool,
@@ -48,7 +49,7 @@ export function panelTargetFor(tool: PanelToolId, pdfMode: PdfMode = 'images'): 
   const hints: Record<Exclude<PdfMode, 'images'>, string> = {
     render: 'Add PDFs to convert',
     merge: 'Add PDFs to merge',
-    split: 'Add PDFs to extract pages',
+    split: 'Add PDFs to split or extract',
     edit: 'Add a PDF to edit',
     compress: 'Add PDFs to compress',
   }

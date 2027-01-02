@@ -245,11 +245,19 @@ export async function convertImageFile(file: Blob, options: ImageConvertOptions)
 
     if (useTarget && targetBytes) {
       let reached = blob.size <= targetBytes
-      if (!reached || quality < 1) {
-        const search = await searchQuality(targetBytes, async (nextQuality) => {
-          const encoded = await encodeCanvas(canvas, options.format, nextQuality)
-          return encoded.size
-        })
+      // The quality slider is the ceiling: a file already under the target keeps the chosen quality
+      // instead of being re-encoded at a higher quality that only makes it bigger.
+      const ceiling = quality
+      if (!reached) {
+        const search = await searchQuality(
+          targetBytes,
+          async (nextQuality) => {
+            const encoded = await encodeCanvas(canvas, options.format, nextQuality)
+            return encoded.size
+          },
+          Math.min(0.1, ceiling),
+          ceiling,
+        )
         quality = search.quality
         blob = await encodeCanvas(canvas, options.format, quality)
         reached = blob.size <= targetBytes
@@ -263,10 +271,15 @@ export async function convertImageFile(file: Blob, options: ImageConvertOptions)
           height: Math.max(1, Math.round(size.height * scale)),
         }
         canvas = drawToCanvas(decoded, size.width, size.height, options.format, Boolean(options.cropSquare))
-        const search = await searchQuality(targetBytes, async (nextQuality) => {
-          const encoded = await encodeCanvas(canvas, options.format, nextQuality)
-          return encoded.size
-        })
+        const search = await searchQuality(
+          targetBytes,
+          async (nextQuality) => {
+            const encoded = await encodeCanvas(canvas, options.format, nextQuality)
+            return encoded.size
+          },
+          Math.min(0.1, ceiling),
+          ceiling,
+        )
         quality = search.quality
         blob = await encodeCanvas(canvas, options.format, quality)
         reached = blob.size <= targetBytes

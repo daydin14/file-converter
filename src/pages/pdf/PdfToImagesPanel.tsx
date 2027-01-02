@@ -21,6 +21,7 @@ import { shouldAutoDownload } from '../../lib/autoDownload'
 import { saveOutputs } from '../../lib/saveOutputs'
 import { zipNamedFiles } from '../../lib/zip'
 import { rejectPdf, usePdfDetails } from './usePdfDetails'
+import { sizeChangeText } from '../../lib/sizeChange'
 
 const defaults = { format: 'png' as 'png' | 'jpeg', scale: 1.5, quality: 0.85, range: '' }
 
@@ -83,7 +84,7 @@ export function PdfToImagesPanel({ compact = false, initialFiles = noFiles }: { 
           queue.update(item.id, {
             status: 'done',
             progress: null,
-            detail: `Page ${rendered[0].pageNumber}`,
+            detail: `Page ${rendered[0].pageNumber} · ${sizeChangeText(item.size, rendered[0].blob.size)}`,
             output: {
               blob: rendered[0].blob,
               filename: `${stem}-page-${rendered[0].pageNumber}.${extension}`,
@@ -104,7 +105,7 @@ export function PdfToImagesPanel({ compact = false, initialFiles = noFiles }: { 
         queue.update(item.id, {
           status: 'done',
           progress: null,
-          detail: `${rendered.length} images in a ZIP`,
+          detail: `${rendered.length} images in a ZIP · ${sizeChangeText(item.size, zipped.length)}`,
           output: { blob: toBlob(zipped, 'application/zip'), filename: `${stem}-pages.zip`, previewUrl: null },
         })
         outputs.push({ filename: `${stem}-pages.zip`, blob: toBlob(zipped, 'application/zip') })

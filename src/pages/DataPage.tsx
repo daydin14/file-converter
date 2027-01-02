@@ -30,6 +30,8 @@ import { replaceExtension } from '../lib/filenames'
 import { LIMITS, formatBytes } from '../lib/limits'
 import { shouldAutoDownload } from '../lib/autoDownload'
 import { saveOutputs } from '../lib/saveOutputs'
+import { sizeChangeText } from '../lib/sizeChange'
+import { SavedPresets } from '../components/SavedPresets'
 
 const labels: Record<DataFormat, string> = {
   csv: 'CSV',
@@ -46,6 +48,13 @@ const dataDefaults = {
   delimiter: 'auto' as CsvDelimiter,
   outputDelimiter: ',' as Exclude<CsvDelimiter, 'auto'>,
   columns: [] as string[],
+}
+
+const dataPresetFields = ['source', 'target', 'delimiter', 'outputDelimiter'] as const
+
+function describeDataPreset(value: Partial<typeof dataDefaults>): string {
+  const from = value.source && value.source !== 'auto' ? labels[value.source] : 'Auto'
+  return `${from} → ${value.target ? labels[value.target] : labels[dataDefaults.target]}`
 }
 
 function rejectData(file: File): string | null {
@@ -150,7 +159,7 @@ export function DataPage({ compact = false, initialFiles = noFiles }: { compact?
         queue.update(item.id, {
           status: 'done',
           message: null,
-          detail: `${labels[from]} → ${labels[settings.target]}`,
+          detail: `${labels[from]} → ${labels[settings.target]} · ${sizeChangeText(item.size, result.bytes.length)}`,
           meta: result.preview,
           output: {
             blob: dataBlob(result.bytes, result.mime),
@@ -296,6 +305,15 @@ export function DataPage({ compact = false, initialFiles = noFiles }: { compact?
         ) : null}
         <ResetDefaults onReset={reset} />
       </div>
+      <SavedPresets
+        tool="data"
+        compact={compact}
+        defaults={dataDefaults}
+        fields={dataPresetFields}
+        settings={settings}
+        onApply={update}
+        describe={describeDataPreset}
+      />
       {compact ? null : (
         <DropZone
           compact={compact}

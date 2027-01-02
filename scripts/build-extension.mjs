@@ -34,6 +34,9 @@ copyPdfjsAssets()
 if (!existsSync(join(outDir, 'extension.html'))) {
   throw new Error('Extension build did not produce extension.html')
 }
+if (!existsSync(join(outDir, 'offscreen.html'))) {
+  throw new Error('Extension build did not produce offscreen.html')
+}
 if (!existsSync(join(outDir, 'panel.html'))) {
   throw new Error('Extension build did not produce panel.html')
 }

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Dave's File Converter",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "minimum_chrome_version": "114",
   "description": "Convert images, PDFs, and spreadsheets locally. Files never leave your device.",
   "icons": {
@@ -23,7 +23,7 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "permissions": ["sidePanel", "storage"],
+  "permissions": ["sidePanel", "storage", "contextMenus", "activeTab", "scripting", "offscreen"],
   "commands": {
     "_execute_action": {
       "suggested_key": {

@@ -7,12 +7,13 @@ import { PdfToImagesPanel } from './pdf/PdfToImagesPanel'
 import { SplitPdfPanel } from './pdf/SplitPdfPanel'
 import { ToolHeader } from '../components/ToolHeader'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { defaultPdfMode } from '../lib/toolDefaults'
 
 const modes = [
-  { id: 'images', label: 'Images to PDF' },
   { id: 'render', label: 'PDF to images' },
+  { id: 'images', label: 'Images to PDF' },
   { id: 'merge', label: 'Merge' },
-  { id: 'split', label: 'Extract pages' },
+  { id: 'split', label: 'Split / extract' },
   { id: 'edit', label: 'Edit pages' },
   { id: 'compress', label: 'Compress PDF' },
 ] as const
@@ -31,7 +32,7 @@ export function PdfPage({
   initialFiles?: File[]
 }) {
   useDocumentTitle(compact ? "Dave's File Converter" : 'PDF · File Converter')
-  const [mode, setMode] = useState<PdfMode>(initialMode ?? 'images')
+  const [mode, setMode] = useState<PdfMode>(initialMode ?? defaultPdfMode)
   const [files] = useState<File[]>(initialFiles)
 
   const pdfFiles = mode === 'images' ? [] : files
@@ -41,7 +42,7 @@ export function PdfPage({
       {compact ? null : (
         <ToolHeader
           eyebrow="PDF"
-          title="Build, convert, merge, and extract pages."
+          title="Build, convert, merge, split, and compress."
           description="Everything stays in the tab. Password-protected PDFs are skipped. Pages are copied as they are; forms and attachments are not a focus of this tool."
         />
       )}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { FiExternalLink, FiMoon, FiSettings, FiSun } from 'react-icons/fi'
+import { Notice } from '../components/Notice'
 import { SettingsView } from '../components/SettingsView'
 import { UniversalDrop } from '../components/UniversalDrop'
 import { useTheme } from '../hooks/useTheme'
@@ -9,6 +10,8 @@ import { DataTool } from './DataTool'
 import { ImageTool } from './ImageTool'
 import { PanelToolProvider } from './PanelToolProvider'
 import { usePanelTool } from './usePanelTool'
+import { usePendingImage } from './usePendingImage'
+import { routeDroppedFiles } from '../lib/routeFiles'
 import { PdfTool } from './PdfTool'
 
 const tools = [
@@ -27,6 +30,7 @@ export function PanelApp() {
   const [routeKey, setRouteKey] = useState(0)
   const [toolFiles, setToolFiles] = useState<File[]>([])
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [contextMessage, setContextMessage] = useState<string | null>(null)
 
   const openRoute = useCallback((next: ToolId, files: File[], mode?: 'render') => {
     setPdfMode(next === 'pdf' ? (mode ?? 'render') : undefined)
@@ -35,6 +39,26 @@ export function PanelApp() {
     setTool(next)
     setRouteKey((value) => value + 1)
   }, [])
+
+  const openContextImage = useCallback(
+    (file: File) => {
+      setSettingsOpen(false)
+      const route = routeDroppedFiles([file])
+      if (!route.ok) {
+        setTool('images')
+        setContextMessage(route.message)
+        return
+      }
+      setContextMessage(null)
+      openRoute(route.tool, [file], route.pdfMode)
+    },
+    [openRoute],
+  )
+  const contextImageFailed = useCallback((message: string) => {
+    setSettingsOpen(false)
+    setContextMessage(message)
+  }, [])
+  usePendingImage(openContextImage, contextImageFailed, true)
 
   return (
     <PanelToolProvider>
@@ -73,6 +97,7 @@ export function PanelApp() {
               className={`tab flex-1 ${tool === item.id ? 'tab-active' : ''}`}
               aria-selected={tool === item.id}
               onClick={() => {
+                setContextMessage(null)
                 setPdfMode(undefined)
                 setPdfFiles([])
                 setToolFiles([])
@@ -91,6 +116,7 @@ export function PanelApp() {
           <SettingsView compact />
         ) : (
           <>
+        <Notice message={contextMessage} />
         <PanelRoutes
           tool={tool}
           pdfMode={pdfMode}
