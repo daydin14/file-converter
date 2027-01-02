@@ -31,6 +31,7 @@ import { LIMITS, formatBytes } from '../lib/limits'
 import { shouldAutoDownload } from '../lib/autoDownload'
 import { saveOutputs } from '../lib/saveOutputs'
 import { sizeChangeText } from '../lib/sizeChange'
+import { SavedPresets } from '../components/SavedPresets'
 
 const outputFormats: { value: OutputImageFormat; label: string }[] = [
   { value: 'png', label: 'PNG' },
@@ -57,6 +58,28 @@ function rejectImage(file: File): string | null {
     return `${file.name || 'That file'} is not a supported image.`
   }
   return null
+}
+
+const presetFields = [
+  'format',
+  'quality',
+  'preset',
+  'maxWidth',
+  'maxHeight',
+  'allowUpscale',
+  'cropSquare',
+  'removeExif',
+  'targetSize',
+  'targetUnit',
+] as const
+
+function describeImagePreset(value: Partial<typeof imageDefaults>): string {
+  const format = outputFormats.find((item) => item.value === value.format)?.label ?? 'Image'
+  const parts = [format]
+  if (value.format && !lossless.has(value.format) && typeof value.quality === 'number') parts.push(`${Math.round(value.quality * 100)}%`)
+  if (value.maxWidth || value.maxHeight) parts.push(`${value.maxWidth || 'any'}×${value.maxHeight || 'any'}`)
+  if (value.targetSize) parts.push(`under ${value.targetSize} ${value.targetUnit ?? 'KB'}`)
+  return parts.join(' · ')
 }
 
 const noFiles: File[] = []
@@ -305,6 +328,21 @@ export function ImagePage({ compact = false, initialFiles = noFiles }: { compact
           <ResetDefaults onReset={reset} />
         </div>
       </div>
+      <SavedPresets
+        tool="images"
+        compact={compact}
+        defaults={imageDefaults}
+        fields={presetFields}
+        settings={settings}
+        onApply={(patch) => {
+          if (patch.format === 'avif' && !formats.some((item) => item.value === 'avif')) {
+            update({ ...patch, format: 'jpeg' })
+            return
+          }
+          update(patch)
+        }}
+        describe={describeImagePreset}
+      />
       {compact ? null : (
         <DropZone
           compact={compact}

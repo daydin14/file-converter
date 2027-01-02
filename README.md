@@ -13,7 +13,13 @@ Convert images, PDFs, and spreadsheets in the browser. Files stay on the device:
 ## Features
 
 - Images: convert from PNG, JPG, WebP, AVIF, GIF, HEIC/HEIF, BMP, and ICO. Save as PNG, JPG, WebP, AVIF (when the browser can encode it), BMP, and ICO, with optional resize and quality. GIF files are read as a still frame. HEIC and HEIF are input only.
-- PDFs: convert from PDF, or from PNG, JPG, WebP, GIF, AVIF, HEIC/HEIF, BMP, and ICO when making a PDF. Save as PDF, or as PNG or JPG when exporting pages.
+- PDFs: convert from PDF, or from PNG, JPG, WebP, GIF, AVIF, HEIC/HEIF, BMP, and ICO when making a PDF. Save as PDF, or as PNG or JPG when exporting pages. The PDF tool opens on PDF to images.
+- PDF page tools: merge, reorder pages by dragging or with Move buttons (with thumbnails), rotate, delete, extract chosen pages, and split into separate files by ranges (such as 1-3, 4-6, 7-) or every few pages.
+- PDF compression: either re-render pages as JPEG at a chosen quality and DPI (smallest file, but text is no longer selectable), or a lossless cleanup that keeps text selectable. If the result is not smaller, the original is kept.
+- Image target size: enter a size such as 500 KB, and JPG, WebP, or AVIF output searches for the best quality under your chosen quality, then shrinks the picture if needed. It says so when the target cannot be met.
+- Saved presets: save the current Images, Compress PDF, or Data settings under a name, apply them in one click, and delete them. They stay on the device.
+- Before and after sizes on converted files, with the percent saved or added.
+- Extension: right-click any image on a web page and choose Convert this image to open it in the converter.
 - Data: convert from and save as CSV, JSON, XML, YAML, and XLSX, with a preview before download.
 - Drag and drop or the file picker, batches, per-file status, and download one file or a ZIP.
 - Friendly limits when a file or a batch is too large for the tab.
@@ -52,7 +58,7 @@ The extension reuses the same conversion code as the website. The website build 
 
 Clicking the toolbar icon opens a compact converter in Chrome’s side panel. The side panel stays open while you choose files, drag files in, convert, and download. A toolbar popup closes when it loses focus, which is a poor fit for the file chooser and for downloads. The full app is still available from **Open full app**, for the wider layout and the same tools.
 
-The extension asks for `sidePanel`, so the toolbar icon can open the panel, and `storage`, so a chosen toolbar icon can be saved. `storage` does not add an install warning. Downloads use the browser’s normal file download, so the `downloads` permission is not requested. Chrome 114 or newer is required.
+The extension asks for `sidePanel`, so the toolbar icon can open the panel; `storage`, so the toolbar icon choice and saved presets stay on the device; `contextMenus`, for the Convert this image item on the right-click menu; and `activeTab`, so a right-clicked image can be read from the page you clicked on. None of these add an install warning, and the extension asks for no host permissions. Some sites do not let extensions read their images; the converter then says so and asks you to save the image and drop it in. Downloads use the browser’s normal file download, so the `downloads` permission is not requested. Chrome 114 or newer is required.
 
 Side panel Settings includes **Toolbar icon**: Default, Light, or Dark. That choice changes the toolbar icon only. The Chrome Web Store listing and `chrome://extensions` keep the default icon.
 
@@ -86,7 +92,7 @@ Reload the extension on `chrome://extensions` after each rebuild.
    - Icon: `extension/icons/icon-128.png` (128×128).
    - Screenshots: 1280×800. Side panel examples are [`docs/extension/panel-images-1280x800.png`](docs/extension/panel-images-1280x800.png) and [`docs/extension/panel-data-1280x800.png`](docs/extension/panel-data-1280x800.png).
    - Category: Productivity, or Tools.
-5. Privacy practices: the extension does not collect or transmit user data. Conversions run locally in the browser. It does not use analytics, and it does not request host permissions. The permissions are `sidePanel`, so the toolbar icon can open the converter beside the page, and `storage`, so the toolbar icon choice stays on the device. `storage` does not add an install warning. Say that plainly on the privacy form, and link a privacy policy if the dashboard asks for one. The website’s Google Tag Manager snippet is not part of the extension.
+5. Privacy practices: the extension does not collect or transmit user data. Conversions run locally in the browser. It does not use analytics, and it does not request host permissions. The permissions are `sidePanel`, so the toolbar icon can open the converter beside the page; `storage`, so the toolbar icon choice and saved presets stay on the device; `contextMenus`, for the Convert this image right-click item; and `activeTab`, so the image the user right-clicked can be read from that page only when they choose the menu item. None of these add an install warning. Say that plainly on the privacy form, and link a privacy policy if the dashboard asks for one. The website’s Google Tag Manager snippet is not part of the extension.
 6. Submit for review.
 
 Bump the version in `package.json` and merge that change to `master` to release the extension. [`.github/workflows/extension-release.yml`](.github/workflows/extension-release.yml) reads that version on every push to `master`. If the tag `v<version>` does not exist yet, it builds the extension, creates the tag, and publishes a GitHub Release with `file-converter-extension-<version>.zip` attached. If the tag already exists, the workflow exits without doing anything. The same workflow can be started by hand from the Actions tab on `master`. The built manifest version is copied from `package.json`.
