@@ -163,6 +163,32 @@ export async function exportEditedPdf(
   return output.save()
 }
 
+export async function splitPdfGroups(
+  buffer: Uint8Array,
+  groups: number[][],
+  onProgress?: (done: number, total: number) => void,
+): Promise<Uint8Array[]> {
+  const { PDFDocument } = await pdfLib()
+  const source = await loadPdf(buffer)
+  const count = source.getPageCount()
+  const outputs: Uint8Array[] = []
+  for (const group of groups) {
+    if (group.length === 0) throw new ConversionError('Each file needs at least one page.')
+    for (const pageNumber of group) {
+      if (pageNumber < 1 || pageNumber > count) throw new ConversionError(`Page ${pageNumber} is not in this PDF.`)
+    }
+    const output = await PDFDocument.create()
+    const copied = await output.copyPages(
+      source,
+      group.map((page) => page - 1),
+    )
+    for (const page of copied) output.addPage(page)
+    outputs.push(await output.save())
+    onProgress?.(outputs.length, groups.length)
+  }
+  return outputs
+}
+
 export async function splitPdfPages(
   buffer: Uint8Array,
   pages: number[],

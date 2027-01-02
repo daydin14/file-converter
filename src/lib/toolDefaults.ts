@@ -15,6 +15,9 @@ export const imageDefaults = {
   targetUnit: 'KB' as 'KB' | 'MB',
 }
 
+// Opening the PDF tool starts on PDF to images, the most common job. Images to PDF is one tab away.
+export const defaultPdfMode = 'render' as const
+
 export const imagesToPdfDefaults = {
   pageSize: 'letter' as PdfPageSize,
   encoding: 'png' as 'png' | 'jpg',

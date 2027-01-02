@@ -14,6 +14,7 @@ import { formatBytes, LIMITS } from '../../lib/limits'
 import { exportEditedPdf, getPdfPageCount, type PdfPageEdit } from '../../lib/pdf/documents'
 import { renderPdfThumbnails } from '../../lib/pdf/renderPages'
 import { saveOutputs } from '../../lib/saveOutputs'
+import { sizeChangeText } from '../../lib/sizeChange'
 import { rejectPdf } from './usePdfDetails'
 
 interface PageCard extends PdfPageEdit {
@@ -30,6 +31,7 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState<{ value: number; max: number; label: string } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [result, setResult] = useState<string | null>(null)
   const source = queue.items[0]
 
   useEffect(() => {
@@ -110,6 +112,7 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
     setBusy(true)
     setProgress(null)
     setMessage(null)
+    setResult(null)
     try {
       const bytes = new Uint8Array(await source.file.arrayBuffer())
       const output = await exportEditedPdf(
@@ -119,6 +122,7 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
       )
       const filename = replaceExtension(source.name, 'pdf').replace(/\.pdf$/i, '-edited.pdf')
       await saveOutputs([{ filename, blob: toBlob(output, 'application/pdf') }], filename)
+      setResult(`Saved ${filename} with ${pages.length} ${pages.length === 1 ? 'page' : 'pages'} · ${sizeChangeText(source.size, output.length)}`)
     } catch (error) {
       setMessage(errorMessage(error, 'This PDF could not be exported.'))
     } finally {
@@ -142,6 +146,11 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
         />
       )}
       <Notice message={message ?? queue.notice} />
+      {result ? (
+        <p className="text-sm text-base-content/80" aria-live="polite">
+          {result}
+        </p>
+      ) : null}
       {panelAdd ? (
         <PanelQueueDrop accept={panelAdd.accept} multiple={panelAdd.multiple} hint={panelAdd.hint} onFiles={panelAdd.onFiles}>
           <p className="text-sm text-base-content/70">{source ? source.name : 'No PDF yet.'}</p>
@@ -237,6 +246,7 @@ export function EditPdfPanel({ compact = false, initialFiles = noFiles }: { comp
         onClear={() => {
           queue.clear()
           setPages([])
+          setResult(null)
         }}
       />
     </div>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { clearSettings, readSettings, writeSettings, type SettingsStore } from './settings'
-import { imageDefaults, imagesToPdfDefaults } from './toolDefaults'
+import { panelTargetFor } from './panelFiles'
+import { defaultPdfMode, imageDefaults, imagesToPdfDefaults } from './toolDefaults'
 
 function memoryStore(): SettingsStore {
   const values = new Map<string, string>()
@@ -16,6 +17,14 @@ function memoryStore(): SettingsStore {
 }
 
 describe('tool defaults', () => {
+  it('opens the PDF tool on PDF to images', () => {
+    expect(defaultPdfMode).toBe('render')
+    const target = panelTargetFor('pdf')
+    expect(target.pdfMode).toBe('render')
+    expect(target.kind).toBe('pdf')
+    expect(target.hint).toBe('Add PDFs to convert')
+  })
+
   it('uses JPG and US Letter when nothing is saved', () => {
     const store = memoryStore()
     expect(imageDefaults.format).toBe('jpeg')

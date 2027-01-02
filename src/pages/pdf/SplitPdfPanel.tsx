@@ -13,13 +13,15 @@ import { toBlob } from '../../lib/bytes'
 import { ConversionError, errorMessage } from '../../lib/errors'
 import { replaceExtension } from '../../lib/filenames'
 import { formatBytes, LIMITS } from '../../lib/limits'
-import { extractPdfPages, getPdfPageCount, splitPdfPages } from '../../lib/pdf/documents'
-import { parsePageSelection } from '../../lib/pdf/ranges'
+import { extractPdfPages, getPdfPageCount, splitPdfGroups, splitPdfPages } from '../../lib/pdf/documents'
+import { chunkPageGroups, groupFileName, parsePageGroups, parsePageSelection } from '../../lib/pdf/ranges'
+import { sizeChangeText } from '../../lib/sizeChange'
 import { shouldAutoDownload } from '../../lib/autoDownload'
 import { saveOutputs } from '../../lib/saveOutputs'
 import { rejectPdf, usePdfDetails } from './usePdfDetails'
 
-const defaults = { mode: 'pages' as 'pages' | 'range', range: '' }
+type ExtractMode = 'pages' | 'range' | 'groups' | 'every'
+const defaults = { mode: 'pages' as ExtractMode, range: '', groups: '', every: '2' }
 
 function stemOf(name: string): string {
   return replaceExtension(name, 'pdf').replace(/\.pdf$/i, '')
@@ -56,6 +58,29 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
       try {
         const bytes = new Uint8Array(await item.file.arrayBuffer())
         const count = await getPdfPageCount(bytes)
+        const stem = stemOf(item.name)
+        const onProgress = (done: number, total: number) => {
+          queue.update(item.id, { progress: { value: done, max: total, label: `File ${done} of ${total}` } })
+        }
+        if (settings.mode === 'groups' || settings.mode === 'every') {
+          const groups =
+            settings.mode === 'groups' ? parsePageGroups(settings.groups, count) : chunkPageGroups(count, Number(settings.every))
+          const parts = await splitPdfGroups(bytes, groups, onProgress)
+          const files = parts.map((part, index) => ({ name: groupFileName(stem, groups[index] ?? []), data: part }))
+          const blob =
+            files.length === 1 && files[0]
+              ? toBlob(files[0].data, 'application/pdf')
+              : toBlob(await (await import('../../lib/zip')).zipNamedFiles(files), 'application/zip')
+          const filename = files.length === 1 && files[0] ? files[0].name : `${stem}-split.zip`
+          queue.update(item.id, {
+            status: 'done',
+            progress: null,
+            detail: `${files.length === 1 ? '1 PDF' : `${files.length} PDFs in a ZIP`} · ${sizeChangeText(item.size, blob.size)}`,
+            output: { blob, filename, previewUrl: null },
+          })
+          outputs.push({ filename, blob })
+          continue
+        }
         const pages =
           settings.mode === 'range'
             ? parsePageSelection(settings.range, count)
@@ -66,7 +91,6 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
                   )
                 })()
               : Array.from({ length: count }, (_, index) => index + 1)
-        const stem = stemOf(item.name)
         if (pages.length === 1) {
           const output = await extractPdfPages(bytes, pages, (done, total) => {
             queue.update(item.id, { progress: { value: done, max: total, label: `Page ${done} of ${total}` } })
@@ -74,7 +98,7 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
           queue.update(item.id, {
             status: 'done',
             progress: null,
-            detail: `${count} ${count === 1 ? 'page' : 'pages'}`,
+            detail: `Page ${pages[0]} · ${sizeChangeText(item.size, output.length)}`,
             output: { blob: toBlob(output, 'application/pdf'), filename: `${stem}-page-${pages[0]}.pdf`, previewUrl: null },
           })
           outputs.push({ filename: `${stem}-page-${pages[0]}.pdf`, blob: toBlob(output, 'application/pdf') })
@@ -87,7 +111,7 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
           queue.update(item.id, {
             status: 'done',
             progress: null,
-            detail: `${pages.length} pages extracted`,
+            detail: `${pages.length} pages extracted · ${sizeChangeText(item.size, output.length)}`,
               output: { blob: toBlob(output, 'application/pdf'), filename: `${stem}-pages.pdf`, previewUrl: null },
             })
             outputs.push({ filename: `${stem}-pages.pdf`, blob: toBlob(output, 'application/pdf') })
@@ -102,7 +126,7 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
         queue.update(item.id, {
           status: 'done',
           progress: null,
-          detail: `${parts.length} PDFs in a ZIP`,
+          detail: `${parts.length} PDFs in a ZIP · ${sizeChangeText(item.size, zipped.length)}`,
           output: { blob: toBlob(zipped, 'application/zip'), filename: `${stem}-pages.zip`, previewUrl: null },
         })
         outputs.push({ filename: `${stem}-pages.zip`, blob: toBlob(zipped, 'application/zip') })
@@ -130,6 +154,14 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
           <input className="radio radio-primary" type="radio" name="extract-mode" checked={settings.mode === 'range'} onChange={() => update({ mode: 'range' })} />
           Chosen pages in one PDF
         </label>
+        <label className="flex items-center gap-3 text-sm">
+          <input className="radio radio-primary" type="radio" name="extract-mode" checked={settings.mode === 'groups'} onChange={() => update({ mode: 'groups' })} />
+          Split into files by ranges
+        </label>
+        <label className="flex items-center gap-3 text-sm">
+          <input className="radio radio-primary" type="radio" name="extract-mode" checked={settings.mode === 'every'} onChange={() => update({ mode: 'every' })} />
+          Split every few pages
+        </label>
       </fieldset>
       {settings.mode === 'range' ? (
         <Field id="page-range" label="Pages" hint="Example: 1-3, 5, 8-">
@@ -139,6 +171,29 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
             value={settings.range}
             onChange={(event) => update({ range: event.target.value })}
             placeholder="1-3, 5"
+          />
+        </Field>
+      ) : settings.mode === 'groups' ? (
+        <Field id="page-groups" label="Ranges, one file each" hint="Example: 1-3, 4-6, 7- makes three PDFs. 7- runs to the last page.">
+          <input
+            id="page-groups"
+            className={compact ? 'input input-sm w-full' : 'input w-full max-w-md'}
+            value={settings.groups}
+            onChange={(event) => update({ groups: event.target.value })}
+            placeholder="1-3, 4-6, 7-"
+          />
+        </Field>
+      ) : settings.mode === 'every' ? (
+        <Field id="page-every" label="Pages in each file" hint="Example: 2 turns a 10-page PDF into five 2-page PDFs.">
+          <input
+            id="page-every"
+            className={compact ? 'input input-sm w-full' : 'input w-full max-w-40'}
+            type="number"
+            min={1}
+            step={1}
+            inputMode="numeric"
+            value={settings.every}
+            onChange={(event) => update({ every: event.target.value })}
           />
         </Field>
       ) : (
@@ -151,7 +206,7 @@ export function SplitPdfPanel({ compact = false, initialFiles = noFiles }: { com
         <DropZone
           compact={compact}
           accept=".pdf,application/pdf"
-          title="Drop PDFs to extract pages"
+          title="Drop PDFs to split or extract pages"
           hint={`Up to ${LIMITS.pdf.maxFiles} files, ${formatBytes(LIMITS.pdf.maxFileBytes)} each.`}
           onFiles={addFiles}
         />
